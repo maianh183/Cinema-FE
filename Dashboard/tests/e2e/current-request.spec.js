@@ -35,7 +35,7 @@ for (const role of ['staff', 'manager', 'admin'])
         page.getByRole('dialog').getByRole('button', { name: 'Lưu hồ sơ', exact: true }),
       ).toHaveCount(0);
       await expect(page.getByRole('dialog')).toContainText('0 điểm');
-      await page.getByRole('button', { name: 'Close', exact: true }).click();
+      await page.getByRole('button', { name: 'Đóng', exact: true }).click();
       await nav(page, 'Đơn hàng và vé');
       await expect(page.getByLabel('Chi nhánh đơn hàng')).toHaveCount(role === 'admin' ? 1 : 0);
       await nav(page, 'Lịch làm việc');
@@ -74,26 +74,26 @@ test('room layout read-only default, cancel, room switch save/discard and route 
   page.on('pageerror', (e) => errors.push(e.message));
   await login(page);
   await nav(page, 'Phòng & ghế');
-  await page.getByRole('heading', { name: 'Room 1', exact: true }).click();
+  await page.getByRole('heading', { name: 'Phòng 1', exact: true }).click();
   const seat = page.getByRole('button', { name: 'Ghế A1', exact: true });
   await expect(seat).toBeDisabled();
   await expect(page.getByText('Sweetbox', { exact: true })).toHaveCount(0);
   await edit(page);
   await expect(seat).toHaveAttribute('data-seat-type', '2');
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Hủy thay đổi', exact: true }).click();
   await expect(seat).toBeDisabled();
   await expect(seat).toHaveAttribute('data-seat-type', '1');
   await edit(page);
-  await page.getByRole('heading', { name: 'Room 2', exact: true }).click();
+  await page.getByRole('heading', { name: 'Phòng 2', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Có thay đổi chưa lưu' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Ở lại', exact: true }).click();
   await expect(seat).toHaveAttribute('data-seat-type', '2');
-  await page.getByRole('heading', { name: 'Room 2', exact: true }).click();
+  await page.getByRole('heading', { name: 'Phòng 2', exact: true }).click();
   await dialog.getByRole('button', { name: 'Lưu và tiếp tục' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(seat).toBeDisabled();
-  await page.getByRole('heading', { name: 'Room 1', exact: true }).click();
+  await page.getByRole('heading', { name: 'Phòng 1', exact: true }).click();
   await expect(seat).toHaveAttribute('data-seat-type', '2');
   await page.getByRole('button', { name: 'Chỉnh sửa sơ đồ' }).click();
   await page.getByRole('button', { name: 'Thường', exact: true }).click();
@@ -106,7 +106,7 @@ test('room layout read-only default, cancel, room switch save/discard and route 
   await dialog.getByRole('button', { name: 'Bỏ thay đổi' }).click();
   await expect(page).toHaveURL(/customers/);
   await nav(page, 'Phòng & ghế');
-  await page.getByRole('heading', { name: 'Room 1', exact: true }).click();
+  await page.getByRole('heading', { name: 'Phòng 1', exact: true }).click();
   await expect(seat).toHaveAttribute('data-seat-type', '2');
   expect(errors).toEqual([]);
 });
@@ -114,7 +114,7 @@ test('dirty seats guard browser back, reload and logout', async ({ page }) => {
   await login(page);
   await nav(page, 'Khách hàng');
   await nav(page, 'Phòng & ghế');
-  await page.getByRole('heading', { name: 'Room 1', exact: true }).click();
+  await page.getByRole('heading', { name: 'Phòng 1', exact: true }).click();
   await edit(page);
   await page.goBack();
   const dialog = page.getByRole('dialog', { name: 'Có thay đổi chưa lưu' });
@@ -135,7 +135,7 @@ test('dirty seats guard browser back, reload and logout', async ({ page }) => {
   await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Ở lại' }).click();
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Hủy thay đổi', exact: true }).click();
   await page.goBack();
   await expect(page).toHaveURL(/customers/);
 });

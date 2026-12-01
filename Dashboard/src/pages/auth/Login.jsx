@@ -49,7 +49,7 @@ export default function Login() {
             Một nơi để quản lý nội dung, nhân sự và hoạt động kinh doanh của doanh nghiệp.
           </p>
         </div>
-        <p className="text-slate-400 text-sm">Cinema Management · TailAdmin Free</p>
+        <p className="text-slate-400 text-sm">Quản lý rạp chiếu phim</p>
       </div>
       <div className="flex items-center justify-center p-6">
         <div className="w-full max-w-md">

@@ -26,6 +26,7 @@ export function ConfirmModal({
   }
   return (
     <FormModal
+      confirmation
       open={isOpen}
       onClose={onClose}
       title={title}

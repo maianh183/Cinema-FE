@@ -57,7 +57,7 @@ export default function CheckoutLayout() {
     tick();
     const clock = setInterval(tick, 1000),
       poll = setInterval(async () => {
-        if (running) return;
+        if (running || document.hidden || Date.now() >= Date.parse(reservation.expiresAt)) return;
         running = true;
         try {
           await seatReservationService.get(reservation.reservationId);
@@ -97,6 +97,9 @@ export default function CheckoutLayout() {
     });
   async function create() {
     await action.run(async () => {
+      if (couponId && !discount)
+        throw Error('Mã giảm giá không còn hợp lệ. Hãy bỏ mã hoặc chọn mã khác.');
+      if (invalid) throw Error('Vui lòng cập nhật sản phẩm không còn khả dụng trong giỏ hàng.');
       await seatReservationService.get(reservation.reservationId);
       const order = await checkoutService.create({
         reservationId: reservation.reservationId,
@@ -135,7 +138,7 @@ export default function CheckoutLayout() {
         <div className="panel">
           <h2>Đơn #{created.orderId}</h2>
           <p>
-            Tổng tiền máy chủ xác nhận: <strong>{money(created.total)}</strong>
+            Số tiền thanh toán: <strong>{money(created.total)}</strong>
           </p>
           <p>Trạng thái: {created.orderStatus}</p>
           <Feedback action={action} />
@@ -195,23 +198,38 @@ export default function CheckoutLayout() {
                 Thêm đồ ăn hoặc quà lưu niệm
               </Link>
               <div className="panel">
-                <Field label="Voucher">
+                <Field label="Mã giảm giá">
                   <select value={couponId} onChange={(e) => setCouponId(e.target.value)}>
                     <option value="">Không áp dụng</option>
-                    {data.coupons
-                      .filter((c) => couponDiscount(c, total) > 0)
-                      .map((c) => (
-                        <option value={c.couponId} key={c.couponId}>
-                          #{c.couponId} · Giảm {c.saleOff}% · Tối đa {money(c.maxDiscount)}
-                        </option>
-                      ))}
+                    {data.coupons.map((c) => (
+                      <option value={c.couponId} key={c.couponId}>
+                        #{c.couponId} · Giảm {c.saleOff}% ·{' '}
+                        {c.maxDiscount > 0
+                          ? `Tối đa ${money(c.maxDiscount)}`
+                          : 'Không giới hạn mức giảm'}{' '}
+                        · Đơn từ {money(c.minOrderTotal || 0)}
+                      </option>
+                    ))}
                   </select>
                 </Field>
+                {couponId && (
+                  <button className="text-button" onClick={() => setCouponId('')}>
+                    Bỏ mã giảm giá
+                  </button>
+                )}
+                {couponId && !discount && (
+                  <p className="notice error" role="alert">
+                    {coupon && total < coupon.minOrderTotal
+                      ? `Mã này yêu cầu đơn tối thiểu ${money(coupon.minOrderTotal)}. Cần thêm ${money(coupon.minOrderTotal - total)} để áp dụng.`
+                      : 'Mã giảm giá không còn khả dụng.'}{' '}
+                    Hãy bỏ mã hoặc chọn mã khác để tiếp tục.
+                  </p>
+                )}
                 <p>Vé: {money(seatTotal)}</p>
                 <p>Sản phẩm: {money(addonTotal)}</p>
                 <p>Giảm dự kiến: {money(discount)}</p>
                 <h2>Tạm tính: {money(total - discount)}</h2>
-                <p className="muted">Giá cuối cùng do máy chủ xác nhận khi tạo đơn.</p>
+                <p className="muted">Giá cuối cùng được xác nhận khi tạo đơn.</p>
                 <Feedback action={action} />
                 <button
                   className="btn"

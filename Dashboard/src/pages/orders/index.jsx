@@ -75,7 +75,7 @@ export default function OrdersPage() {
       if (!isAdmin && !managerBranchId) throw new Error('Tài khoản chưa được cấp chi nhánh.');
       const data = await orderService.getAll(activeBranchId);
       if (!Array.isArray(data) || data.some((o) => !inBranchScope(user, o.branchId)))
-        throw new Error('API trả đơn hàng ngoài phạm vi được cấp quyền.');
+        throw new Error('Hệ thống trả đơn hàng ngoài phạm vi được cấp quyền.');
       setOrders(data.map((o) => ({ ...o, orderStatus: normalizeOrderStatus(o.orderStatus) })));
     } catch (error) {
       setLoadError(error.message || 'Không thể tải dữ liệu.');
@@ -99,7 +99,7 @@ export default function OrdersPage() {
       toast.success('Đã xóa hóa đơn thành công.');
       setOrders((prev) => prev.filter((o) => o.orderId !== orderToDelete));
     } catch (error) {
-      toast.error('Lỗi khi xóa hóa đơn.');
+      toast.error(error.message || 'Lỗi khi xóa hóa đơn.');
       throw error;
     }
   };
@@ -111,7 +111,7 @@ export default function OrdersPage() {
       String(updated?.orderId) !== String(orderToConfirm.orderId) ||
       normalizeOrderStatus(updated.orderStatus) !== 'PAID'
     )
-      throw new Error('API chưa xác nhận thanh toán. Vui lòng tải lại đơn hàng.');
+      throw new Error('Hệ thống chưa xác nhận thanh toán. Vui lòng tải lại đơn hàng.');
     setOrders((prev) =>
       prev.map((o) =>
         o.orderId === updated.orderId
@@ -130,7 +130,7 @@ export default function OrdersPage() {
       normalizeOrderStatus(updated.orderStatus) !== 'CANCELLED' ||
       !inBranchScope(user, updated.branchId)
     )
-      throw new Error('API chưa xác nhận hủy đơn. Vui lòng tải lại để đối chiếu.');
+      throw new Error('Hệ thống chưa xác nhận hủy đơn. Vui lòng tải lại để đối chiếu.');
     setOrders((prev) =>
       prev.map((o) =>
         o.orderId === orderToCancel.orderId ? { ...updated, orderStatus: 'CANCELLED' } : o,
@@ -153,7 +153,7 @@ export default function OrdersPage() {
       <div className="flex h-[80vh] flex-col items-center justify-center gap-4">
         <Loader2 className="w-12 h-12 animate-spin text-indigo-500" />
         <p className="text-[10px] font-black text-gray-400 uppercase tracking-[4px]">
-          Syncing Transactions...
+          Đang tải đơn hàng...
         </p>
       </div>
     );
@@ -165,7 +165,7 @@ export default function OrdersPage() {
       <div className="flex items-end justify-between mb-6">
         <div>
           <span className="text-[11px] font-bold text-indigo-500 uppercase tracking-[2px] mb-1 block">
-            Sales
+            Bán hàng
           </span>
           <h1 className="text-2xl font-semibold">Đơn hàng và vé</h1>
           <div className="flex items-center gap-3 mt-1">
@@ -272,10 +272,10 @@ export default function OrdersPage() {
                       </div>
                       <div>
                         <p className="text-sm font-black text-gray-800 leading-tight">
-                          {order.customer?.cName || 'Guest Customer'}
+                          {order.customer?.cName || 'Khách lẻ'}
                         </p>
                         <p className="text-[11px] text-gray-400 font-medium">
-                          {order.customer?.email || 'No email provided'}
+                          {order.customer?.email || 'Chưa có email'}
                         </p>
                       </div>
                     </div>

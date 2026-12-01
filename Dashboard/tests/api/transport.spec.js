@@ -25,7 +25,7 @@ test('production mode respects server permissions; no persisted tokens', async (
   });
   await page.goto('/movies');
   await expect(page.getByRole('heading', { name: '403', exact: true })).toBeVisible();
-  await expect(page.getByText('MOCK MODE', { exact: false })).toHaveCount(0);
+  await expect(page.getByText('CHẾ ĐỘ MÔ PHỎNG', { exact: false })).toHaveCount(0);
   const saved = await page.evaluate(() => ({
     local: localStorage.getItem('auth-storage'),
     cookie: document.cookie,

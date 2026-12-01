@@ -115,39 +115,45 @@ test('auth rejects token-only, internal roles, numeric customer IDs and conflict
   assert.throws(() => customerFromResponse({}, previous));
 });
 
-test('profile writes canonical fields only; unsupported birthday is omitted from real requests', () => {
-  const previous = customerFromResponse({
-    cUserId: 'KH1',
-    cName: 'An',
-    role: 'CUSTOMER',
-    birthday: '2000-01-01',
-  });
+test('profile writes birthday only when supplied, preserves zero-length clearing and excludes privileged fields', () => {
   const values = {
-    fullName: '  New  ',
+    fullName: ' New ',
     phone: '0901234567',
     gender: 'F',
-    dob: '2000-01-01',
-    userId: 'ATTACKER',
     role: 'ADMIN',
     email: 'other@test',
   };
   const canonical = { cName: 'New', phoneNumber: '0901234567', sex: 'F' };
-  assert.deepEqual(profileRequest(values, { previous }), canonical);
-  assert.equal(customerFromResponse({ cUserId: 'KH1', cName: 'New' }, previous).dob, '2000-01-01');
-  for (const dob of ['', undefined, null, '2001-01-01']) {
-    assert.deepEqual(profileRequest({ ...values, dob, birthday: dob }), canonical);
-    assert.deepEqual(profileRequest({ ...values, dob }, { previous }), canonical);
-    assert.equal(profileRequest({ ...values, dob }, { mock: true }).birthday, dob ?? '');
-  }
-  const { dob: omittedBirthday, ...withoutBirthday } = values;
-  assert.equal(omittedBirthday, '2000-01-01');
-  assert.deepEqual(profileRequest(withoutBirthday), canonical);
-  assert.deepEqual(profileRequest(withoutBirthday, { mock: true }), canonical);
   assert.deepEqual(profileRequest(values), canonical);
-  assert.deepEqual(profileRequest(values, { mock: true }), {
-    ...canonical,
-    birthday: '2000-01-01',
-  });
+  for (const dob of ['', undefined, null, '2001-01-01']) {
+    assert.deepEqual(profileRequest({ ...values, dob }), { ...canonical, birthday: dob ?? '' });
+    assert.deepEqual(profileRequest({ ...values, dob }, { mock: true }), {
+      ...canonical,
+      birthday: dob ?? '',
+    });
+  }
+});
+
+test('addon snapshots retain merchandise names without looking up a current catalog', () => {
+  for (const field of ['itemName', 'productName', 'merchName', 'pName']) {
+    const order = orderResponse({
+      orderId: 1,
+      source: 'CUSTOMER',
+      orderStatus: 'PAID',
+      total: 50000,
+      addonDetails: [
+        {
+          productId: 7,
+          itemType: 'MERCHANDISE',
+          [field]: 'Tên tại thời điểm mua',
+          quantity: 2,
+          price: 25000,
+        },
+      ],
+    });
+    assert.equal(order.addonDetails[0].productName, 'Tên tại thời điểm mua');
+    assert.equal(order.addonDetails[0].quantity * order.addonDetails[0].price, 50000);
+  }
 });
 
 test('DTO IDs stay numeric; only URL boundaries convert numeric route parameters', () => {
@@ -183,7 +189,7 @@ test('DTO IDs stay numeric; only URL boundaries convert numeric route parameters
         roomId: 1,
         basePrice: 100,
       }),
-    /O-05/,
+    /Chưa có giá vé hợp lệ/,
   );
 });
 
@@ -259,7 +265,10 @@ test('public vouchers follow VN day boundaries, stock and legacy migration; zero
   assert.equal(publicCoupons([coupon], end + 1).length, 0);
   assert.equal(publicCoupons([{ ...coupon, availNum: 0 }], start).length, 0);
   assert.equal(publicCoupons([{ ...coupon, availNum: 6 }], start).length, 0);
-  assert.throws(() => publicCoupons([{ ...coupon, isActive: false }], start), /O-08/);
+  assert.throws(
+    () => publicCoupons([{ ...coupon, isActive: false }], start),
+    /điều kiện mã giảm giá/,
+  );
   assert.equal(couponDiscount(coupon, 100000, start), 20000);
 });
 
@@ -330,7 +339,10 @@ test('order requests exclude client authority; response status/source are never 
       orderStatus,
     );
   }
-  assert.throws(() => orderResponse({ ...base, orderStatus: 'PENDING' }), /O-01/);
+  assert.throws(
+    () => orderResponse({ ...base, orderStatus: 'PENDING' }),
+    /Trạng thái đơn hàng không hợp lệ/,
+  );
   assert.equal(
     orderResponse({ ...base, source: 'STAFF', orderStatus: 'PENDING' }).orderStatus,
     'PENDING',

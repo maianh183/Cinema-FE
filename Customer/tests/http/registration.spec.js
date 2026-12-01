@@ -46,7 +46,7 @@ test('real transport registers without birthday, preserves validation and saves 
   expect(await page.evaluate(async () => (await import('/src/services/api.js')).USE_MOCK)).toBe(
     false,
   );
-  await expect(page.getByLabel('Ngày sinh')).toHaveCount(0);
+  await expect(page.getByLabel('Ngày sinh (tùy chọn)', { exact: true })).toHaveCount(0);
   await page.getByLabel('Họ tên', { exact: true }).fill('  Khách kiểm thử  ');
   await page.getByLabel('Số điện thoại').fill(customer.phoneNumber);
   await page.getByLabel('Email', { exact: true }).fill(customer.email);
@@ -82,13 +82,14 @@ test('real transport registers without birthday, preserves validation and saves 
       password: 'TestPassword123!',
     },
   ]);
-  await expect(page.getByLabel('Ngày sinh')).toHaveValue('');
+  await expect(page.getByLabel('Ngày sinh (tùy chọn)', { exact: true })).toHaveValue('');
   await page.getByRole('button', { name: 'Lưu hồ sơ' }).click();
   await expect(page.getByText('Đã lưu hồ sơ.')).toBeVisible();
   expect(profileBody).toEqual({
     cName: customer.cName,
     phoneNumber: customer.phoneNumber,
     sex: 'F',
+    birthday: '',
   });
 
   // Even a caller bypassing the form cannot add unsupported birthday fields to the real API.

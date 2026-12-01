@@ -1,3 +1,4 @@
+import Avatar from '../components/shared/Avatar.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { authService, checkoutService } from '../services/customer.js';
@@ -63,9 +64,6 @@ export function AuthPage({ register = false }) {
             {USE_MOCK && (
               <>
                 <Field label="Ngày sinh (tùy chọn)" name="dob" type="date" max={todayVN()} />
-                <p className="muted">
-                  Ngày sinh chỉ được lưu trong chế độ demo. Backend thật chưa hỗ trợ lưu trường này.
-                </p>
               </>
             )}
             <Field label="Giới tính">
@@ -227,13 +225,7 @@ export function ProfilePage() {
             type="date"
             defaultValue={user.dob}
             max={todayVN()}
-            readOnly={!USE_MOCK}
           />
-          <p className="muted">
-            {USE_MOCK
-              ? 'Ngày sinh chỉ được lưu trong chế độ demo. Backend thật chưa hỗ trợ lưu trường này.'
-              : 'Backend thật chưa hỗ trợ lưu ngày sinh. Trường này chỉ hiển thị dữ liệu nếu máy chủ trả về.'}
-          </p>
           <Field label="Giới tính">
             <select name="gender" defaultValue={user.gender || 'F'}>
               <option value="F">Nữ</option>
@@ -296,9 +288,7 @@ export function ProfilePage() {
           </form>
           <div className="panel">
             <h2>Ảnh đại diện</h2>
-            {user.avatarUrl && (
-              <img className="avatar large" alt="Ảnh đại diện của bạn" src={user.avatarUrl} />
-            )}
+            <Avatar user={user} className="large" />
             <Field
               label="Chọn ảnh JPG, PNG hoặc WebP (tối đa 5 MB)"
               type="file"
@@ -320,7 +310,7 @@ export function ProfilePage() {
         </div>
       </div>
       <div className="panel">
-        <Link className="btn secondary" to="/history">
+        <Link className="btn secondary" to="/account/orders">
           Lịch sử đặt vé & thanh toán
         </Link>
         <button
@@ -348,88 +338,185 @@ const statusLabels = {
   EXPIRED: 'Đã hết hạn',
   REFUNDED: 'Đã hoàn tiền',
 };
+function canPay(order) {
+  return (
+    order.source === 'CUSTOMER' &&
+    order.orderStatus === 'AWAITING_PAYMENT' &&
+    (!order.expiresAt || Date.parse(order.expiresAt) > Date.now())
+  );
+}
+const paymentMethods = {
+  ONLINE: 'Trực tuyến',
+  CASH: 'Tiền mặt',
+  CREDIT_CARD: 'Thẻ',
+  TRANSFER: 'Chuyển khoản',
+  DEMO: 'Mô phỏng',
+};
+function OrderDetails({ order }) {
+  return (
+    <>
+      <p>Ngày tạo: {dateTime(order.orderTime)}</p>
+      {order.ticketDetails?.map((ticket, index) => (
+        <p key={ticket.ticketId || index}>
+          <strong>{ticket.movieName}</strong> · {ticket.branchName} · Phòng {ticket.roomId} · Ghế{' '}
+          {ticket.seatName} · {dateTime(ticket.showtime)}
+        </p>
+      ))}
+      {['FOOD_DRINK', 'MERCHANDISE'].map((type) => {
+        const items = order.addonDetails?.filter((item) => item.itemType === type) || [];
+        return (
+          items.length > 0 && (
+            <div key={type}>
+              <h3>{type === 'FOOD_DRINK' ? 'Bắp nước' : 'Quà lưu niệm'}</h3>
+              {items.map((item, index) => (
+                <p key={index}>
+                  {item.productName} × {item.quantity}
+                  {Number.isFinite(item.price) && (
+                    <>
+                      {' '}
+                      · {money(item.price)} / sản phẩm · Thành tiền:{' '}
+                      {money(item.price * item.quantity)}
+                    </>
+                  )}
+                </p>
+              ))}
+            </div>
+          )
+        );
+      })}
+      {Number.isFinite(order.originalTotal) && <p>Tổng tiền: {money(order.originalTotal)}</p>}
+      {Number.isFinite(order.discountAmount) && <p>Giảm giá: {money(order.discountAmount)}</p>}
+      <p>
+        <strong>Số tiền thanh toán: {money(order.total)}</strong>
+      </p>
+      {order.paymentMethod && (
+        <p>Phương thức: {paymentMethods[order.paymentMethod] || order.paymentMethod}</p>
+      )}
+    </>
+  );
+}
 export function HistoryPage() {
-  const resource = useResource(async () => {
-      const [orders, payments] = await Promise.all([
-        checkoutService.orders(),
-        checkoutService.payments(),
-      ]);
-      return { orders, payments };
-    }),
-    [page, setPage] = useState(1);
+  const resource = useResource(checkoutService.orders),
+    [page, setPage] = useState(1),
+    [status, setStatus] = useState('');
+  const rows = (resource.data || []).filter((order) => !status || order.orderStatus === status);
   return (
     <Page title="Lịch sử của bạn">
       <Metadata title="Lịch sử đặt vé và thanh toán" />
+      <Field label="Trạng thái đơn hàng">
+        <select
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">Tất cả</option>
+          {Object.entries(statusLabels).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </Field>
       <State resource={resource}>
         <h2>Đơn đặt vé</h2>
-        {resource.data?.orders.slice((page - 1) * 6, page * 6).map((o) => (
-          <article className="panel" key={o.orderId}>
+        {rows.slice((page - 1) * 6, page * 6).map((order) => (
+          <article className="panel" key={order.orderId}>
             <div className="section-heading">
-              <h3>Đơn #{o.orderId}</h3>
-              <span className="badge status-badge" data-status={o.orderStatus}>
-                {statusLabels[o.orderStatus] || o.orderStatus}
+              <h3>Đơn #{order.orderId}</h3>
+              <span className="badge status-badge" data-status={order.orderStatus}>
+                {statusLabels[order.orderStatus] || order.orderStatus}
               </span>
             </div>
-            <p>
-              {dateTime(o.orderTime)} · {money(o.total)}
-            </p>
-            {o.ticketDetails?.map((t, i) => (
-              <p key={i}>
-                {t.movieName} · {t.branchName} · Phòng {t.roomId} · {t.seatName} ·{' '}
-                {dateTime(t.showtime)}
-              </p>
-            ))}
-            {o.addonDetails?.map((a, i) => (
-              <p key={i}>
-                {a.pName || a.productName} × {a.quantity}
-              </p>
-            ))}
-            <Link to={`/checkout/status?orderId=${o.orderId}`} className="text-button">
-              Xem trạng thái
+            <OrderDetails order={order} />
+            <Link to={`/checkout/status?orderId=${order.orderId}`} className="text-button">
+              Xem chi tiết đơn hàng
             </Link>
+            {canPay(order) && (
+              <Link to={`/checkout/status?orderId=${order.orderId}`} className="btn secondary">
+                Tiếp tục thanh toán
+              </Link>
+            )}
           </article>
         ))}
-        {!resource.data?.orders.length && <Empty>Bạn chưa có đơn hàng.</Empty>}
-        <Pagination
-          page={page}
-          setPage={setPage}
-          total={resource.data?.orders.length || 0}
-          pageSize={6}
-        />
-        <h2>Lịch sử thanh toán</h2>
-        {resource.data?.payments.map((p) => (
-          <article className="panel" key={p.paymentId}>
+        {!rows.length && (
+          <Empty>
+            {status ? 'Không có đơn hàng với trạng thái này.' : 'Bạn chưa có đơn hàng.'}
+          </Empty>
+        )}
+        <Pagination page={page} setPage={setPage} total={rows.length} pageSize={6} />
+      </State>
+      <PaymentHistory />
+    </Page>
+  );
+}
+function PaymentHistory() {
+  const resource = useResource(checkoutService.payments);
+  return (
+    <section>
+      <h2>Lịch sử thanh toán</h2>
+      <State resource={resource}>
+        {resource.data?.map((payment) => (
+          <article className="panel" key={payment.paymentId}>
             <h3>
-              Đơn #{p.orderId} · {p.paymentStatus}
+              Đơn #{payment.orderId} ·{' '}
+              {payment.paymentStatus === 'SUCCESS'
+                ? 'Thành công'
+                : statusLabels[payment.paymentStatus] || payment.paymentStatus}
             </h3>
             <p>
-              {money(p.amount)} · {p.paymentMethod} · {dateTime(p.paymentTime)}
+              {money(payment.amount)} ·{' '}
+              {paymentMethods[payment.paymentMethod] || payment.paymentMethod} ·{' '}
+              {dateTime(payment.paymentTime)}
             </p>
           </article>
         ))}
-        {!resource.data?.payments.length && <Empty>Chưa có giao dịch thanh toán.</Empty>}
+        {!resource.data?.length && <Empty>Chưa có giao dịch thanh toán.</Empty>}
       </State>
-    </Page>
+    </section>
   );
 }
 export function PaymentStatusPage() {
   const [params] = useSearchParams(),
     orderId = params.get('orderId'),
-    resource = useResource(() => {
-      if (!/^\d+$/.test(orderId || '')) throw Error('Thiếu mã đơn hàng hợp lệ.');
-      return checkoutService.order(orderId);
-    }, orderId),
+    resource = useResource(
+      () => {
+        if (!/^\d+$/.test(orderId || '')) throw Error('Thiếu mã đơn hàng hợp lệ.');
+        return checkoutService.order(orderId);
+      },
+      orderId,
+      { refreshOnFocus: false },
+    ),
     action = useMutation();
   useEffect(() => {
     if (
-      !orderId ||
-      resource.error ||
+      !/^\d+$/.test(orderId || '') ||
       ['PAID', 'FAILED', 'EXPIRED', 'CANCELLED', 'REFUNDED'].includes(resource.data?.orderStatus)
     )
       return;
-    const timer = setInterval(resource.reload, 5000);
-    return () => clearInterval(timer);
-  }, [orderId, resource.data?.orderStatus, resource.error, resource.reload]);
+    let active = true,
+      timer,
+      polling = false;
+    const poll = async () => {
+      if (polling) return;
+      polling = true;
+      clearTimeout(timer);
+      if (!document.hidden) await resource.reload();
+      polling = false;
+      if (active) timer = setTimeout(poll, 10000);
+    };
+    const visible = () => {
+      if (!document.hidden) poll();
+    };
+    timer = setTimeout(poll, 10000);
+    document.addEventListener('visibilitychange', visible);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', visible);
+    };
+  }, [orderId, resource.data?.orderStatus, resource.reload]);
   const order = resource.data;
   return (
     <Page title="Trạng thái thanh toán">
@@ -443,15 +530,13 @@ export function PaymentStatusPage() {
                 ? 'Thanh toán thành công'
                 : statusLabels[order.orderStatus] || 'Chưa xác nhận thanh toán'}
             </h2>
-            <p>Tổng tiền: {money(order.total)}</p>
+            <OrderDetails order={order} />
             {order.orderStatus !== 'PAID' && <p>Đơn chưa được xác nhận thanh toán thành công.</p>}
             {USE_MOCK && (
-              <p className="notice">
-                Demo không thực hiện thanh toán thật. Đơn mới không tự chuyển thành PAID.
-              </p>
+              <p className="notice">Chế độ demo không thu tiền hoặc xác nhận thanh toán thật.</p>
             )}
             <Feedback action={action} />
-            {order.orderStatus === 'AWAITING_PAYMENT' && !USE_MOCK && (
+            {canPay(order) && !USE_MOCK && (
               <button
                 className="btn"
                 disabled={action.busy}
@@ -468,10 +553,14 @@ export function PaymentStatusPage() {
                 Tiếp tục thanh toán
               </button>
             )}
-            <button className="btn secondary" onClick={resource.reload}>
+            <button
+              className="btn secondary"
+              disabled={resource.refreshing}
+              onClick={resource.reload}
+            >
               Kiểm tra lại
             </button>
-            <Link className="text-button" to="/history">
+            <Link className="text-button" to="/account/orders">
               Xem lịch sử
             </Link>
           </div>

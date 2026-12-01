@@ -16,9 +16,9 @@ export const useSystemStore = create((set, get) => ({
     set({ settings: saved });
   },
   formatCurrency: (amount) =>
-    new Intl.NumberFormat(get().settings.currencyFormat || 'vi-VN', {
+    new Intl.NumberFormat('vi-VN', {
       style: 'currency',
-      currency: get().settings.currency || 'VND',
+      currency: 'VND',
       maximumFractionDigits: 0,
     }).format(amount),
 }));

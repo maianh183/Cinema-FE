@@ -118,7 +118,11 @@ export default function ResourcePage({ resource, categoryType }) {
           .filter((f) => !f.readOnly)
           .map((f) => [
             f.name,
-            typeof values[f.name] === 'string' ? values[f.name].trim() : values[f.name],
+            f.type === 'number'
+              ? Number(values[f.name])
+              : typeof values[f.name] === 'string'
+                ? values[f.name].trim()
+                : values[f.name],
           ]),
       );
       if (categoryType) payload.type = categoryType;

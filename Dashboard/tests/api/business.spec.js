@@ -133,7 +133,7 @@ test('orders outside branch scope are rejected before display or statistics', as
   );
   await page.goto('/orders');
   await expect(page.getByRole('alert')).toContainText(
-    'API trả đơn hàng ngoài phạm vi được cấp quyền.',
+    'Hệ thống trả đơn hàng ngoài phạm vi được cấp quyền.',
   );
   await expect(page.locator('tbody tr')).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Tổng số đơn hàng', exact: true })).toHaveCount(0);

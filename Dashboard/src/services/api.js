@@ -1,3 +1,4 @@
+import { errorMessage } from '@/utils/errorMessage';
 import axios from 'axios';
 import { validateMutation } from '@/utils/requestValidation';
 import { useAuthStore } from '@/stores/authStore';
@@ -20,7 +21,7 @@ async function ensureCsrf(version) {
       .get('/auth/csrf')
       .then(({ data }) => {
         if (typeof data?.csrfToken !== 'string' || !data.csrfToken.trim())
-          throw new Error('API chưa cấp token CSRF.');
+          throw new Error('Chưa thể xác thực thao tác. Vui lòng đăng nhập lại.');
         if (version !== useAuthStore.getState().sessionVersion)
           throw new Error('Phiên đã thay đổi.');
         useAuthStore.getState().setTokens(useAuthStore.getState().accessToken, data.csrfToken);
@@ -41,7 +42,7 @@ export function normalizeResponse(response) {
     throw error;
   }
   if (body && typeof body === 'object' && body.success === false) {
-    const error = new Error(body.message || 'Yêu cầu thất bại.');
+    const error = new Error(errorMessage({ response: { data: body } }, 'Yêu cầu thất bại.'));
     error.response = { ...response, status: body.status || 422 };
     error.config = response.config;
     throw error;
@@ -128,10 +129,14 @@ api.interceptors.response.use(
     error.message =
       status === 403
         ? 'Bạn không có quyền thực hiện thao tác này.'
-        : error.response?.data?.message ||
-          (error.code === 'ECONNABORTED'
-            ? 'Máy chủ phản hồi quá lâu. Vui lòng thử lại.'
-            : error.message || 'Không thể kết nối máy chủ.');
+        : errorMessage(
+            error,
+            status === 403
+              ? 'Bạn không có quyền thực hiện thao tác này.'
+              : error.code === 'ECONNABORTED'
+                ? 'Máy chủ phản hồi quá lâu. Vui lòng thử lại.'
+                : 'Không thể kết nối máy chủ.',
+          );
     return Promise.reject(error);
   },
 );

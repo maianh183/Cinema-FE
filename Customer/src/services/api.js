@@ -30,7 +30,7 @@ export async function request(method, url, data, options = {}) {
           .get('/auth/csrf')
           .then((r) => {
             if (r.data?.success !== true || !r.data?.data?.csrfToken)
-              throw Error('Máy chủ chưa cấp token CSRF.');
+              throw Error('Chưa thể xác thực thao tác. Vui lòng đăng nhập lại.');
             csrfToken = r.data.data.csrfToken;
           })
           .finally(() => {

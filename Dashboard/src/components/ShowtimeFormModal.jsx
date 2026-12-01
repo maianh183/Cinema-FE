@@ -144,7 +144,7 @@ export default function ShowtimeFormDrawer({
                       ))
                     ) : (
                       <div className="px-4 py-6 text-center text-sm font-medium text-gray-400">
-                        No movies found.
+                        Không tìm thấy phim.
                       </div>
                     )}
                   </div>
@@ -194,7 +194,7 @@ export default function ShowtimeFormDrawer({
                 <option value="">Chọn phòng</option>
                 {rooms.map((room) => (
                   <option key={room.roomId} value={room.roomId}>
-                    {room.rType} - Room {room.roomId}
+                    {room.rType} - Phòng {room.roomId}
                   </option>
                 ))}
               </select>

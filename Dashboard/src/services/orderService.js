@@ -15,8 +15,8 @@ async function transition(id, action, status, allowed) {
   )
     throw new Error(
       action === 'cancel'
-        ? 'API chưa xác nhận hủy đơn. Vui lòng tải lại để đối chiếu.'
-        : 'API chưa xác nhận thanh toán. Vui lòng tải lại đơn hàng.',
+        ? 'Hệ thống chưa xác nhận hủy đơn. Vui lòng tải lại để đối chiếu.'
+        : 'Hệ thống chưa xác nhận thanh toán. Vui lòng tải lại đơn hàng.',
     );
   return result;
 }
@@ -36,7 +36,7 @@ export const orderService = {
     const response = await api.post('/orders', data);
     const result = read(response.data);
     if (result.source !== 'STAFF' || result.orderStatus !== 'PENDING')
-      throw new Error('API chưa xác nhận đơn PENDING tại quầy.');
+      throw new Error('Hệ thống chưa xác nhận đơn chờ thanh toán tại quầy.');
     return result;
   },
   // Proposed atomic PHP endpoint; no fallback to arbitrary status updates.

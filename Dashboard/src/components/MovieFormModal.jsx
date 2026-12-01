@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { numericFields } from '@/utils/formNumbers';
+import { ConfirmModal } from './ui/confirm-modal';
+import { useEffect, useRef, useState } from 'react';
 import { catalogService } from '@/services/catalogService';
 import { X, Loader2, Film, Clock, Calendar, Plus, Trash2, Layers } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/movie_dialog';
@@ -80,15 +82,16 @@ export default function MovieFormModal({ isOpen, onClose, onSave, initialData })
   }, [initialData, isOpen]);
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const values = numericFields(formData, ['duration']);
     if (isSaving || isUploading) return;
     if (
-      !formData.title.trim() ||
-      !Number.isInteger(formData.duration) ||
-      formData.duration < 1 ||
-      formData.duration > 600 ||
-      !formData.releaseDate ||
-      !formData.closingDate ||
-      formData.closingDate < formData.releaseDate
+      !values.title.trim() ||
+      !Number.isInteger(values.duration) ||
+      values.duration < 1 ||
+      values.duration > 600 ||
+      !values.releaseDate ||
+      !values.closingDate ||
+      values.closingDate < values.releaseDate
     ) {
       toast.error('Nhập tên phim, thời lượng 1–600 phút và ngày kết thúc không trước khởi chiếu.');
       return;
@@ -96,19 +99,19 @@ export default function MovieFormModal({ isOpen, onClose, onSave, initialData })
     setIsSaving(true);
     try {
       const requestData = {
-        mName: formData.title,
-        descript: formData.description,
-        runTime: formData.duration,
-        isDub: formData.isDub,
-        isSub: formData.isSub,
-        releaseDate: formData.releaseDate || new Date().toISOString().split('T')[0],
-        closingDate: formData.closingDate || new Date().toISOString().split('T')[0],
-        ageRating: formData.ageRating,
-        posterUrl: formData.posterUrl,
-        trailerUrl: formData.trailerUrl,
-        genreIds: formData.genreIds,
-        formatIds: formData.formatIds,
-        actorIds: formData.actorIds,
+        mName: values.title,
+        descript: values.description,
+        runTime: values.duration,
+        isDub: values.isDub,
+        isSub: values.isSub,
+        releaseDate: values.releaseDate || new Date().toISOString().split('T')[0],
+        closingDate: values.closingDate || new Date().toISOString().split('T')[0],
+        ageRating: values.ageRating,
+        posterUrl: values.posterUrl,
+        trailerUrl: values.trailerUrl,
+        genreIds: values.genreIds,
+        formatIds: values.formatIds,
+        actorIds: values.actorIds,
       };
       await onSave(requestData);
       onClose();
@@ -120,7 +123,12 @@ export default function MovieFormModal({ isOpen, onClose, onSave, initialData })
   };
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-3xl overflow-y-auto max-h-[90vh] custom-scrollbar">
+      <DialogContent
+        onEscapeKeyDown={(event) => {
+          if (event.target.closest('[data-catalog-open="true"]')) event.preventDefault();
+        }}
+        className="max-w-3xl overflow-y-auto max-h-[90vh] custom-scrollbar"
+      >
         <DialogHeader>
           <DialogTitle className="text-2xl font-black uppercase tracking-tight flex items-center gap-2">
             <Film className="w-6 h-6 text-indigo-600" />
@@ -171,7 +179,7 @@ export default function MovieFormModal({ isOpen, onClose, onSave, initialData })
                   min="1"
                   max="600"
                   value={formData.duration}
-                  onChange={(e) => setFormData({ ...formData, duration: Number(e.target.value) })}
+                  onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
                   className="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 outline-none"
                 />
               </div>
@@ -317,10 +325,10 @@ export default function MovieFormModal({ isOpen, onClose, onSave, initialData })
 
             <div className="space-y-2">
               <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                Trailer URL (Youtube)
+                Liên kết trailer (YouTube)
               </label>
               <input
-                aria-label="Trailer URL (Youtube)"
+                aria-label="Liên kết trailer (YouTube)"
                 type="url"
                 placeholder="https://youtube.com/watch?v=..."
                 value={formData.trailerUrl}
@@ -410,12 +418,35 @@ function CatalogSelector({
   placeholder,
 }) {
   const [query, setQuery] = useState('');
+  const root = useRef(null);
+  const [deleteItem, setDeleteItem] = useState(null);
+  useEffect(() => {
+    const outside = (event) => {
+      if (!root.current?.contains(event.target)) setIsOpen(false);
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, []);
   const [isOpen, setIsOpen] = useState(false);
   const filtered = items.filter(
     (item) => item.toLowerCase().includes(query.toLowerCase()) && !selectedItems.includes(item),
   );
   return (
-    <div className="relative">
+    <div
+      className="relative"
+      ref={root}
+      data-catalog-open={isOpen}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setIsOpen(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && isOpen) {
+          e.preventDefault();
+          e.stopPropagation();
+          setIsOpen(false);
+        }
+      }}
+    >
       <div className="flex flex-wrap gap-2 mb-2">
         {selectedItems.map((item) => (
           <span
@@ -423,12 +454,16 @@ function CatalogSelector({
             className="bg-indigo-50 text-indigo-600 px-3 py-1 rounded-full text-[11px] font-black flex items-center gap-1 border border-indigo-100"
           >
             {item}
-            <X className="w-3 h-3 cursor-pointer" onClick={() => onRemove(item)} />
+            <button type="button" aria-label={`Bỏ ${item}`} onClick={() => onRemove(item)}>
+              <X className="w-3 h-3" />
+            </button>
           </span>
         ))}
       </div>
       <div className="relative">
         <input
+          aria-label={placeholder}
+          aria-expanded={isOpen}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -438,25 +473,39 @@ function CatalogSelector({
           placeholder={placeholder}
           className="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 outline-none focus:ring-2 focus:ring-indigo-500"
         />
-        {isOpen && (query || filtered.length > 0) && (
+        <button
+          type="button"
+          aria-label={isOpen ? 'Đóng danh sách' : 'Mở danh sách'}
+          onClick={() => setIsOpen(!isOpen)}
+          className="absolute right-3 top-3"
+        >
+          {isOpen ? '×' : '▾'}
+        </button>
+        {isOpen && (
           <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-gray-100 z-[100] max-h-60 overflow-y-auto custom-scrollbar">
             {filtered.map((item) => (
               <div
                 key={item}
                 className="px-4 py-3 hover:bg-gray-50 cursor-pointer flex justify-between items-center group transition-colors"
-                onClick={() => {
-                  onSelect(item);
-                  setQuery('');
-                  setIsOpen(false);
-                }}
               >
-                <span className="text-sm font-bold text-gray-600">{item}</span>
                 <button
                   type="button"
+                  className="text-sm font-bold text-gray-600 flex-1 text-left"
+                  onClick={() => {
+                    onSelect(item);
+                    setQuery('');
+                    setIsOpen(false);
+                  }}
+                >
+                  {item}
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Xóa ${item} khỏi danh mục`}
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (window.confirm('Xóa mục khỏi danh mục dùng chung?'))
-                      onDelete(item).catch((e) => toast.error(e.message));
+                    setDeleteItem(item);
+                    setIsOpen(false);
                   }}
                   className="p-1.5 opacity-0 group-hover:opacity-100 hover:bg-rose-50 rounded-lg text-rose-500 transition-all"
                 >
@@ -465,7 +514,8 @@ function CatalogSelector({
               </div>
             ))}
             {query && !items.includes(query) && (
-              <div
+              <button
+                type="button"
                 className="px-4 py-3 hover:bg-indigo-50 cursor-pointer flex items-center gap-2 text-indigo-600 transition-colors"
                 onClick={() => {
                   onCreate(query).catch((e) => toast.error(e.message));
@@ -475,7 +525,7 @@ function CatalogSelector({
               >
                 <Plus className="w-4 h-4" />
                 <span className="text-sm font-black italic">Thêm mới: "{query}"</span>
-              </div>
+              </button>
             )}
             {filtered.length === 0 && !query && (
               <div className="px-4 py-8 text-center text-gray-300 font-bold uppercase text-[10px] tracking-widest">
@@ -485,7 +535,16 @@ function CatalogSelector({
           </div>
         )}
       </div>
-      {isOpen && <div className="fixed inset-0 z-[90]" onClick={() => setIsOpen(false)} />}
+      <ConfirmModal
+        isOpen={!!deleteItem}
+        title="Xóa mục danh mục"
+        description={`Xóa “${deleteItem}” khỏi danh mục dùng chung?`}
+        onClose={() => setDeleteItem(null)}
+        onConfirm={async () => {
+          await onDelete(deleteItem);
+          setDeleteItem(null);
+        }}
+      />
     </div>
   );
 }

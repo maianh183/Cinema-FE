@@ -105,7 +105,8 @@ export default function MoviesPage() {
       toast.success('Đã xóa phim thành công.');
       setMovieToDelete(null);
     } catch (error) {
-      toast.error('Lỗi khi thực hiện xóa.');
+      toast.error(error.message || 'Lỗi khi thực hiện xóa.');
+      throw error;
     }
   };
   if (loadError) return <ErrorState error={loadError} retry={fetchMovies} />;
@@ -163,7 +164,7 @@ export default function MoviesPage() {
       <div className="flex items-end justify-between mb-10">
         <div>
           <span className="text-[11px] font-bold text-indigo-500 uppercase tracking-[2px] mb-1 block">
-            Catalog
+            Danh mục
           </span>
           <h1 className="text-2xl font-semibold">Phim</h1>
           <p className="text-gray-500 font-medium">
@@ -237,7 +238,7 @@ export default function MoviesPage() {
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-gray-300 text-[10px] font-black px-4 text-center uppercase tracking-tighter">
-                    No Poster Image
+                    Chưa có ảnh phim
                   </div>
                 )}
 
@@ -286,7 +287,7 @@ export default function MoviesPage() {
                   {movie.mName}
                 </h3>
                 <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-5">
-                  {movie.genres?.join(', ') || 'Unknown'}
+                  {movie.genres?.join(', ') || 'Chưa có thể loại'}
                 </p>
 
                 <div className="mt-auto flex items-center justify-between gap-3">
@@ -297,7 +298,7 @@ export default function MoviesPage() {
                   </span>
                   <div className="flex items-center gap-1.5 text-[11px] font-black text-gray-400 uppercase">
                     <Clock className="w-4 h-4" />
-                    {movie.runTime || '--'} MIN
+                    {movie.runTime || '--'} phút
                   </div>
                 </div>
 

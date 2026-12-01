@@ -150,7 +150,9 @@ it('validates report branch and exact resolution acknowledgement; leaves paged C
   result = [{ ...report, target: { ...report.target, branchId: 1 } }];
   expect((await commentReportService.list()).items[0].target.reviewId).toBe(9);
   result = { ...result[0], status: 'PENDING' };
-  await expect(commentReportService.resolve(2, 'DISMISS')).rejects.toThrow('API chưa xác nhận');
+  await expect(commentReportService.resolve(2, 'DISMISS')).rejects.toThrow(
+    'Hệ thống chưa xác nhận',
+  );
   result = { ...result, status: 'RESOLVED', resolutionAction: 'DISMISS' };
   expect((await commentReportService.resolve(2, 'DISMISS')).reportId).toBe(2);
   const { resourceService } = await import('../src/services/contentService');

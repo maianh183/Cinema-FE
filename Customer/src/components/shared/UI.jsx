@@ -1,40 +1,48 @@
 import { useSiteContent } from '../../store/siteContentContext.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-export function useResource(loader, key = '') {
+export function useResource(loader, key = '', { refreshOnFocus = true } = {}) {
   const latest = useRef(loader);
   latest.current = loader;
-  const [state, setState] = useState({
-    data: null,
-    loading: true,
-    error: null,
-    key,
-  });
-  const [version, setVersion] = useState(0);
+  const refresh = useRef(() => {});
+  const [state, setState] = useState({ data: null, loading: true, error: null, key });
   useEffect(() => {
-    let active = true;
+    let active = true,
+      running = false;
     setState({ data: null, loading: true, error: null, key });
-    Promise.resolve()
-      .then(() => latest.current())
-      .then((data) => {
-        if (active) setState({ data, loading: false, error: null, key });
-      })
-      .catch((error) => {
-        if (active) setState({ data: null, loading: false, error: error.message, key });
-      });
+    const fetchData = async () => {
+      if (!active || running) return;
+      running = true;
+      setState((previous) => ({ ...previous, refreshing: true, refreshError: null }));
+      try {
+        const data = await latest.current();
+        if (active) setState({ data, loading: false, refreshing: false, error: null, key });
+      } catch (error) {
+        if (active)
+          setState((previous) => ({
+            ...previous,
+            loading: false,
+            refreshing: false,
+            error: previous.data == null ? error.message : null,
+            refreshError: previous.data != null ? error.message : null,
+          }));
+      } finally {
+        running = false;
+      }
+    };
+    refresh.current = fetchData;
+    fetchData();
+    const focus = () => {
+      if (!document.hidden) fetchData();
+    };
+    if (refreshOnFocus) window.addEventListener('focus', focus);
     return () => {
       active = false;
+      window.removeEventListener('focus', focus);
     };
-  }, [key, version]);
-  const reload = useCallback(() => setVersion((v) => v + 1), []);
-  useEffect(() => {
-    window.addEventListener('focus', reload);
-    return () => window.removeEventListener('focus', reload);
-  }, [reload]);
-  return {
-    ...(state.key === key ? state : { data: null, loading: true, error: null }),
-    reload,
-  };
+  }, [key, refreshOnFocus]);
+  const reload = useCallback(() => refresh.current(), []);
+  return { ...(state.key === key ? state : { data: null, loading: true, error: null }), reload };
 }
 export function State({ resource, children }) {
   if (resource.loading)
@@ -52,7 +60,19 @@ export function State({ resource, children }) {
         </button>
       </div>
     );
-  return children;
+  return (
+    <>
+      {resource.refreshError && (
+        <p role="alert" className="notice error">
+          {resource.refreshError}{' '}
+          <button className="text-button" onClick={resource.reload}>
+            Thử lại
+          </button>
+        </p>
+      )}
+      {children}
+    </>
+  );
 }
 export function Page({ title, description, children }) {
   const {

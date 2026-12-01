@@ -31,7 +31,7 @@ export default function PremiumPromoSection() {
           </div>
         </div>
         <div className="panel voucher-panel">
-          <h2>Voucher hiện có</h2>
+          <h2>Mã giảm giá hiện có</h2>
           <State resource={resource}>
             {coupons.slice(0, 2).map((c) => (
               <div key={c.couponId} className="coupon-mini">

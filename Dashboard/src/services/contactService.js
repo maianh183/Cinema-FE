@@ -13,7 +13,7 @@ export const contactService = {
       meta.pageSize !== pageSize ||
       response.data.length > pageSize
     )
-      throw new Error('API danh sách liên hệ thiếu phân trang hợp lệ.');
+      throw new Error('Danh sách liên hệ chưa đầy đủ. Vui lòng thử lại.');
     return { items: response.data.map((row) => contactDto(row)), total: meta.total };
   },
   detail: async (id) => contactDto((await api.get('/contacts/' + encodeURIComponent(id))).data, id),
@@ -27,7 +27,7 @@ export const contactService = {
       ).data,
       id,
     );
-    if (result.status !== status) throw new Error('API chưa xác nhận trạng thái liên hệ.');
+    if (result.status !== status) throw new Error('Hệ thống chưa xác nhận trạng thái liên hệ.');
     return result;
   },
   remove: async (id) => {

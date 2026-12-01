@@ -90,7 +90,7 @@ test('legacy full-list endpoint refuses partial page instead of displaying incor
     ),
   );
   await page.goto('/orders');
-  await expect(page.getByRole('alert')).toContainText('O-06');
+  await expect(page.getByRole('alert')).toContainText('Danh sách chưa đầy đủ');
   await expect(page.locator('tbody tr')).toHaveCount(0);
 });
 test('out-of-scope confirmation acknowledgement keeps original order unchanged', async ({

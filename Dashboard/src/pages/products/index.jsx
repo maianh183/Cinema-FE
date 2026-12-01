@@ -87,7 +87,7 @@ export default function ProductsPage() {
       toast.success('Đã xóa sản phẩm thành công.');
       fetchProducts();
     } catch (error) {
-      toast.error('Lỗi khi xóa sản phẩm.');
+      toast.error(error.message || 'Lỗi khi xóa sản phẩm.');
       throw error; // Để ConfirmModal handle loading state
     }
   };
@@ -138,7 +138,7 @@ export default function ProductsPage() {
       <div className="flex items-end justify-between mb-10">
         <div>
           <span className="text-[11px] font-bold text-indigo-500 uppercase tracking-[2px] mb-1 block">
-            Inventory
+            Kho hàng
           </span>
           <h1 className="text-2xl font-semibold">Sản phẩm</h1>
           <p className="text-gray-500 font-medium">
@@ -168,7 +168,7 @@ export default function ProductsPage() {
               <Package className="w-6 h-6" />
             </div>
             <span className="text-[10px] font-black text-indigo-600 bg-indigo-50 px-2 py-1 rounded-lg uppercase">
-              Inventory
+              Kho hàng
             </span>
           </div>
           <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
@@ -209,14 +209,14 @@ export default function ProductsPage() {
             onClick={() => setActiveTab('Food')}
             className={`px-8 py-5 text-xs font-black uppercase tracking-widest transition-all border-b-2 flex items-center gap-2 ${activeTab === 'Food' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-400'}`}
           >
-            <UtensilsCrossed className="w-4 h-4" /> Food & Drink (
+            <UtensilsCrossed className="w-4 h-4" /> Bắp nước (
             {products.length - stats.merchandiseCount})
           </button>
           <button
             onClick={() => setActiveTab('Merchandise')}
             className={`px-8 py-5 text-xs font-black uppercase tracking-widest transition-all border-b-2 flex items-center gap-2 ${activeTab === 'Merchandise' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-400'}`}
           >
-            <Gift className="w-4 h-4" /> Merchandise ({stats.merchandiseCount})
+            <Gift className="w-4 h-4" /> Quà lưu niệm ({stats.merchandiseCount})
           </button>
         </div>
 
@@ -252,7 +252,7 @@ export default function ProductsPage() {
           <table className="w-full text-left">
             <thead>
               <tr className="text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-50/50 border-b border-gray-100">
-                <th className="px-8 py-5">Product ID</th>
+                <th className="px-8 py-5">Mã sản phẩm</th>
                 <th className="px-8 py-5">Chi tiết sản phẩm</th>
                 <th className="px-8 py-5">Danh mục</th>
                 <th className="px-8 py-5">Đơn giá</th>
@@ -298,7 +298,7 @@ export default function ProductsPage() {
                     </td>
                     <td className="px-8 py-5">
                       <span className="text-[10px] font-black text-gray-500 bg-gray-100 px-3 py-1 rounded-lg uppercase">
-                        {getType(p)}
+                        {isMerch(p) ? 'Quà lưu niệm' : 'Bắp nước'}
                       </span>
                     </td>
                     <td className="px-8 py-5 text-sm font-black text-gray-800">

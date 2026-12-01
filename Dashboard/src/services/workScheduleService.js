@@ -12,7 +12,7 @@ export const workScheduleService = {
       ? api.put('/work-schedules/' + encodeURIComponent(id), values)
       : api.post('/work-schedules', values));
     if (!result.data?.scheduleId)
-      throw new Error('API chưa trả lịch đã lưu. Vui lòng tải lại để đối chiếu.');
+      throw new Error('Hệ thống chưa trả lịch đã lưu. Vui lòng tải lại để đối chiếu.');
     return result.data;
   },
   remove: async (id) => {

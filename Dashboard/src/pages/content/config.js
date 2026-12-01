@@ -58,7 +58,7 @@ export const contentConfigs = {
   },
   categories: {
     title: 'Danh mục nội dung',
-    description: 'Danh mục dùng chung qua PHP API.',
+    description: 'Danh mục dùng chung cho nội dung website.',
     module: 'news',
     columns: [
       ['name', 'Tên danh mục'],

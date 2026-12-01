@@ -35,8 +35,8 @@ export function contactDto(data, id) {
     !Object.hasOwn(contactStatuses, data.status) ||
     !Number.isFinite(Date.parse(data.createdAt))
   )
-    throw new Error('API trả liên hệ không đúng hợp đồng.');
+    throw new Error('Chưa thể xác nhận thông tin liên hệ.');
   for (const key of ['fullName', 'email', 'phone', 'subject', 'content'])
-    if (typeof data[key] !== 'string') throw new Error('API thiếu trường liên hệ: ' + key);
+    if (typeof data[key] !== 'string') throw new Error('Thông tin liên hệ còn thiếu: ' + key);
   return data;
 }

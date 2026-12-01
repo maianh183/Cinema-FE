@@ -123,7 +123,7 @@ test('staff uses only session-derived personal schedule endpoint, and blocks man
   await expect(
     page.getByRole('dialog').getByRole('button', { name: /Chỉnh sửa|Xóa|Gỡ phân công/ }),
   ).toHaveCount(0);
-  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Đóng', exact: true }).click();
   empty = true;
   await page.getByLabel('Ngày đang xem').fill('2028-01-10');
   await expect(

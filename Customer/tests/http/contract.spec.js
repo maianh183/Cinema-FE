@@ -98,21 +98,22 @@ test('nested canonical login, core session and canonical profile writes keep UI 
     cName: 'Tên mới',
     phoneNumber: customer.phoneNumber,
     sex: 'F',
+    birthday: '2000-01-01',
   });
   expect(mutationToken).toBe('login-token');
-  await expect(page.getByLabel('Ngày sinh')).toHaveValue('2000-01-01');
+  await expect(page.getByLabel('Ngày sinh (tùy chọn)', { exact: true })).toHaveValue('2000-01-01');
   const user = await page.evaluate(
     async () => (await import('/src/store/userStore.js')).useUserStore.getState().user,
   );
   expect(user.role).toBe('CUSTOMER');
   expect(user.salary).toBeUndefined();
   expect(user.permissions).toBeUndefined();
-  await expect(page.getByLabel('Ngày sinh')).not.toBeEditable();
-  await expect(page.getByText(/Backend thật chưa hỗ trợ lưu ngày sinh/)).toBeVisible();
+  await expect(page.getByLabel('Ngày sinh (tùy chọn)', { exact: true })).toBeEditable();
+  await expect(page.getByText(/Backend thật chưa hỗ trợ lưu ngày sinh/)).toHaveCount(0);
   expect(writes).toBe(1);
   await page.reload();
   await expect(page.getByLabel('Họ tên', { exact: true })).toHaveValue('Khách');
-  await expect(page.getByLabel('Ngày sinh')).toHaveValue('2000-01-01');
+  await expect(page.getByLabel('Ngày sinh (tùy chọn)', { exact: true })).toHaveValue('2000-01-01');
 });
 
 test('live list adapters preserve total/error metadata and reject incomplete lists', async ({
@@ -152,7 +153,7 @@ test('live list adapters preserve total/error metadata and reject incomplete lis
     data: rows,
     meta: { total: 100, page: 1, pageSize: 1 },
   };
-  expect((await read()).message).toContain('phân trang chưa đầy đủ');
+  expect((await read()).message).toContain('Danh sách chưa đầy đủ');
   envelope = {
     success: false,
     message: 'Validation failed',
@@ -235,7 +236,7 @@ test('live order boundary strips client authority, verifies IDs and disallows pr
   expect((await call('order')).error).toContain('sai mã đơn hàng');
   readId = 42;
   status = 'PENDING';
-  expect((await call('order')).error).toContain('O-01');
+  expect((await call('order')).error).toContain('Trạng thái đơn hàng không hợp lệ');
   status = 'UNKNOWN_BACKEND_STATUS';
   expect((await call('order')).data.orderStatus).toBe('UNKNOWN_BACKEND_STATUS');
 });

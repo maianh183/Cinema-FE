@@ -15,7 +15,6 @@ import {
 export default function SeatSelectionLayout() {
   const { id } = useParams(),
     navigate = useNavigate(),
-    [selected, setSelected] = useState([]),
     [seats, setSeats] = useState([]),
     [pollError, setPollError] = useState('');
   const resource = useResource(async () => {
@@ -26,10 +25,11 @@ export default function SeatSelectionLayout() {
       return { showtime, seats };
     }, id),
     action = useMutation(),
+    draft = useBookingStore((s) => s.draft),
+    setDraft = useBookingStore((s) => s.setDraft),
     setReservation = useBookingStore((s) => s.setReservation),
     active = useRef(true);
   useEffect(() => {
-    setSelected([]);
     setSeats([]);
   }, [id]);
   useEffect(() => {
@@ -40,21 +40,27 @@ export default function SeatSelectionLayout() {
       running = false;
     active.current = true;
     async function poll() {
-      if (running) return;
+      if (running || document.hidden) return;
       running = true;
       try {
         const rows = await seatReservationService.seats(id);
         if (alive) {
           setSeats(rows);
           setPollError('');
-          setSelected((old) =>
-            old.filter((s) =>
-              rows.some(
-                (r) =>
-                  seatKey(r) === seatKey(s) && r.sStatus && !r.isBooked && r.holdStatus !== 'OTHER',
+          const current = useBookingStore.getState().draft;
+          if (current?.timeId === Number(id))
+            setDraft(
+              Number(id),
+              current.seats.filter((s) =>
+                rows.some(
+                  (r) =>
+                    seatKey(r) === seatKey(s) &&
+                    r.sStatus &&
+                    !r.isBooked &&
+                    r.holdStatus !== 'OTHER',
+                ),
               ),
-            ),
-          );
+            );
         }
       } catch (e) {
         if (alive) setPollError(e.message);
@@ -68,17 +74,26 @@ export default function SeatSelectionLayout() {
       active.current = false;
       clearInterval(timer);
     };
-  }, [id]);
+  }, [id, setDraft]);
   const showtime = resource.data?.showtime,
+    selected = seats.filter(
+      (s) =>
+        draft?.timeId === Number(id) &&
+        draft.seats.some((d) => seatKey(d) === seatKey(s)) &&
+        s.sStatus &&
+        !s.isBooked &&
+        s.holdStatus !== 'OTHER',
+    ),
     rows = [...new Set(seats.map((s) => s.sRow))].sort((a, b) => a - b),
     total = selected.reduce((sum, s) => sum + (showtime?.rPrice || 0) + s.sPrice, 0);
   function toggle(s) {
-    setSelected((old) =>
-      old.some((x) => seatKey(x) === seatKey(s))
-        ? old.filter((x) => seatKey(x) !== seatKey(s))
-        : old.length < 8
-          ? [...old, s]
-          : old,
+    setDraft(
+      Number(id),
+      selected.some((x) => seatKey(x) === seatKey(s))
+        ? selected.filter((x) => seatKey(x) !== seatKey(s))
+        : selected.length < 8
+          ? [...selected, s]
+          : selected,
     );
   }
   async function proceed() {
@@ -117,7 +132,7 @@ export default function SeatSelectionLayout() {
             </div>
             <div className="screen">
               <div />
-              <p>MÀN HÌNH / SCREEN</p>
+              <p>MÀN HÌNH</p>
             </div>
             {pollError && (
               <p className="notice error" role="alert">

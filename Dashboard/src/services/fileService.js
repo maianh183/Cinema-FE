@@ -12,8 +12,6 @@ export const fileService = {
     return url;
   },
   uploadVideo: async () => {
-    throw new Error(
-      'Upload video chưa được xác minh với PHP backend. Sử dụng trường trailer của phim.',
-    );
+    throw new Error('Chưa hỗ trợ tải video. Vui lòng nhập liên kết trailer của phim.');
   },
 };

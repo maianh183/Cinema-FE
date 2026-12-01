@@ -12,10 +12,13 @@ export default function FormModal({
   children,
   description = 'Kiểm tra thông tin trước khi lưu.',
   busy = false,
+  confirmation = false,
 }) {
   return (
     <Dialog open={open} onOpenChange={(v) => !v && !busy && onClose()}>
       <DialogContent
+        confirmation={confirmation}
+        showClose={!busy}
         className="max-w-3xl max-h-[90dvh] overflow-y-auto"
         onInteractOutside={(e) => busy && e.preventDefault()}
         onEscapeKeyDown={(e) => busy && e.preventDefault()}

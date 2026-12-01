@@ -39,7 +39,7 @@ export function responseData(envelope, { list = false } = {}) {
   if (!list) return envelope.data;
   const nested = object(envelope.data) && Array.isArray(envelope.data.items);
   const rows = nested ? envelope.data.items : envelope.data;
-  if (!Array.isArray(rows)) invalid('API danh sách phải trả toàn bộ mảng; xem API_CONTRACT.md.');
+  if (!Array.isArray(rows)) invalid('Không thể tải danh sách. Vui lòng thử lại.');
   const metadata = [envelope.meta, ...(nested ? [envelope.data] : [])].filter(
     (meta) => meta != null,
   );
@@ -50,9 +50,7 @@ export function responseData(envelope, { list = false } = {}) {
       meta.total !== rows.length ||
       (meta.page != null && meta.page !== 1)
     ) {
-      invalid(
-        'Danh sách phân trang chưa đầy đủ. Cần đồng bộ PHP, service và UI trước khi dùng server pagination.',
-      );
+      invalid('Danh sách chưa đầy đủ. Vui lòng thử lại sau.');
     }
   }
   return rows;
@@ -73,15 +71,14 @@ export function customerFromResponse(response, previous = null) {
       ),
     ).length
   )
-    invalid('Response chưa xác nhận hồ sơ đã lưu.');
+    invalid('Chưa thể xác nhận hồ sơ đã lưu.');
   const ids = [user.cUserId, user.id, user.userId].filter((id) => id != null);
   if (ids.some((id) => id !== ids[0])) invalid('Các alias định danh khách hàng không khớp.');
   const userId = stringId(ids[0] ?? previous?.userId, 'cUserId');
   if (previous && previous.userId !== userId)
     invalid('Máy chủ trả hồ sơ khác khách hàng của phiên.');
   const role = (user.role ?? previous?.role)?.replace?.(/^ROLE_/, '');
-  if (role !== 'CUSTOMER')
-    invalid('Vui lòng dùng tài khoản khách hàng; response phải xác nhận role CUSTOMER.');
+  if (role !== 'CUSTOMER') invalid('Vui lòng dùng tài khoản khách hàng.');
   // No accessToken, salary, employee identifiers, permissions or internal branch scope.
   return {
     userId,
@@ -95,14 +92,13 @@ export function customerFromResponse(response, previous = null) {
     csrfToken: response.csrfToken ?? user.csrfToken ?? previous?.csrfToken ?? null,
   };
 }
-export function profileRequest(values, { mock = false } = {}) {
+export function profileRequest(values) {
   const body = {
     cName: values.fullName?.trim(),
     phoneNumber: values.phone,
     sex: values.gender,
   };
-  // Birthday writes are demo-only; omit unsupported fields in real API requests (O-03).
-  if (mock && Object.hasOwn(values, 'dob')) body.birthday = values.dob ?? '';
+  if (Object.hasOwn(values, 'dob')) body.birthday = values.dob ?? '';
   return body;
 }
 
@@ -137,17 +133,17 @@ const ids = {
   news: ['id'],
 };
 export function publicDto(type, data, scope = {}) {
-  if (!object(data)) invalid(`DTO ${type} không hợp lệ.`);
+  if (!object(data)) invalid('Dữ liệu hiển thị không hợp lệ. Vui lòng thử lại.');
   for (const key of ids[type]) numericId(data[key], key);
   for (const [key, expected] of Object.entries(scope)) {
-    if (data[key] !== expected) invalid(`DTO ${type} không khớp ${key} đã yêu cầu.`);
+    if (data[key] !== expected) invalid('Dữ liệu hiển thị không khớp lựa chọn. Vui lòng thử lại.');
   }
   if (type === 'review' && data.roomId != null) numericId(data.roomId, 'roomId');
   if (type === 'comment' && !validRating(data.rating)) invalid('Điểm phim phải là số nguyên 1–5.');
   if (type === 'product' && !['FOOD_DRINK', 'MERCHANDISE'].includes(data.itemType))
-    invalid('Sản phẩm thiếu itemType hợp lệ.');
+    invalid('Chưa xác định được nhóm sản phẩm.');
   if (type === 'showtime' && (!Number.isFinite(data.rPrice) || data.rPrice < 0))
-    invalid('Chưa có giá hiển thị rPrice hợp lệ; cần PHP chốt O-05.');
+    invalid('Chưa có giá vé hợp lệ cho suất chiếu này.');
   if (
     type === 'seat' &&
     (typeof data.isBooked !== 'boolean' ||
@@ -157,9 +153,9 @@ export function publicDto(type, data, scope = {}) {
   )
     invalid('Máy chủ chưa trả trạng thái ghế đầy đủ theo suất chiếu.');
   if (type === 'news' && data.tags != null && typeof data.tags !== 'string')
-    invalid('News.tags phải là chuỗi theo hợp đồng chung.');
+    invalid('Nhãn bài viết không hợp lệ.');
   if (type === 'coupon' && (Object.hasOwn(data, 'isActive') || Object.hasOwn(data, 'releaseDate')))
-    invalid('Voucher legacy cần migration O-08; không tự suy diễn isActive/releaseDate.');
+    invalid('Chưa thể xác nhận điều kiện mã giảm giá.');
   const result = pick(data, fields[type]);
   if (type === 'movie') {
     const catalogNames = {
@@ -219,7 +215,7 @@ export function reportResponse(row, expected) {
     (row.targetId != null && row.targetId !== expected.targetId) ||
     (row.targetType != null && row.targetType !== expected.targetType)
   )
-    invalid('Máy chủ chưa xác nhận đúng báo cáo PENDING.');
+    invalid('Chưa thể xác nhận báo cáo đã được tiếp nhận.');
   return {
     ...pick(row, 'targetType targetId reason reportedAt status resolutionAction'),
     reportId: row.reportId ?? row.id,
@@ -233,7 +229,7 @@ export function orderRequest(values) {
     numericId(item.productId, 'productId');
     numericId(item.quantity, 'quantity');
     if (!['FOOD_DRINK', 'MERCHANDISE'].includes(item.itemType))
-      invalid('Sản phẩm thiếu itemType hợp lệ.');
+      invalid('Chưa xác định được nhóm sản phẩm.');
     return pick(item, 'itemType productId quantity');
   });
   return {
@@ -255,21 +251,20 @@ export function orderResponse(row, expectedId, { source } = {}) {
     invalid('Máy chủ chưa xác nhận trạng thái và tổng tiền đơn hàng.');
   if (row.source != null && !['STAFF', 'CUSTOMER'].includes(row.source))
     invalid('Nguồn đơn hàng không hợp lệ.');
-  if (source && row.source !== source)
-    invalid('Máy chủ chưa xác nhận nguồn CUSTOMER cho đơn vừa tạo.');
+  if (source && row.source !== source) invalid('Chưa thể xác nhận đơn hàng trực tuyến vừa tạo.');
   if (row.orderStatus === 'PENDING' && row.source !== 'STAFF')
-    invalid('PENDING chỉ dành cho đơn STAFF tại quầy; enum đơn online còn OPEN (O-01).');
+    invalid('Trạng thái đơn hàng không hợp lệ. Vui lòng thử lại.');
   const order = pick(
     row,
     'orderId source branchId orderStatus orderTime total originalTotal discountAmount expiresAt paymentMethod ticketDetails addonDetails',
   );
   if (row.branchId != null) numericId(row.branchId, 'branchId');
   if (row.ticketDetails != null) {
-    if (!Array.isArray(row.ticketDetails)) invalid('Snapshot vé không hợp lệ.');
+    if (!Array.isArray(row.ticketDetails)) invalid('Thông tin vé không hợp lệ.');
     order.ticketDetails = row.ticketDetails.map((ticket) => {
       numericId(ticket.showtimeId, 'ticket.showtimeId (FK timeId)');
       if (ticket.timeId != null && ticket.timeId !== ticket.showtimeId)
-        invalid('Snapshot showtimeId/timeId không khớp.');
+        invalid('Thông tin suất chiếu trên vé không khớp.');
       return pick(
         ticket,
         'ticketId showtimeId movieId movieName branchId branchName roomId sRow sColumn seatName showtime price',
@@ -277,12 +272,16 @@ export function orderResponse(row, expectedId, { source } = {}) {
     });
   }
   if (row.addonDetails != null) {
-    if (!Array.isArray(row.addonDetails)) invalid('Snapshot sản phẩm không hợp lệ.');
+    if (!Array.isArray(row.addonDetails)) invalid('Thông tin sản phẩm trong đơn không hợp lệ.');
     order.addonDetails = row.addonDetails.map((item) => {
       numericId(item.productId, 'productId');
       if (!['FOOD_DRINK', 'MERCHANDISE'].includes(item.itemType))
-        invalid('Snapshot sản phẩm thiếu itemType.');
-      return pick(item, 'productId itemType pName merchName quantity price');
+        invalid('Chưa xác định được nhóm sản phẩm trong đơn.');
+      return {
+        ...pick(item, 'productId itemType pName merchName productName itemName quantity price'),
+        productName:
+          item.itemName || item.productName || item.pName || item.merchName || 'Sản phẩm',
+      };
     });
   }
   // Preserve unknown/legacy statuses verbatim. Never derive PAID or source from a payment.

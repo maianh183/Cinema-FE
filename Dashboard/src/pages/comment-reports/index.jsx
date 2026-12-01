@@ -59,7 +59,9 @@ export default function CommentReports() {
       saved.status !== 'RESOLVED' ||
       saved.resolutionAction !== pending.action
     )
-      throw new Error('API chưa xác nhận kết quả xử lý báo cáo. Hãy tải lại trước khi thử tiếp.');
+      throw new Error(
+        'Hệ thống chưa xác nhận kết quả xử lý báo cáo. Hãy tải lại trước khi thử tiếp.',
+      );
     setRevision((v) => v + 1);
     setDetail(null);
     toast.success('Đã xử lý báo cáo.');

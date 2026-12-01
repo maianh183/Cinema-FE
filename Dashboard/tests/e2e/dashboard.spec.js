@@ -83,7 +83,7 @@ test('FAQ create update search pagination and delete', async ({ page }) => {
   ).toBeVisible();
   await page.getByRole('button', { name: 'Xem chi tiết', exact: true }).click();
   await expect(page.getByRole('dialog')).toContainText('<script>alert(1)</script>');
-  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Đóng', exact: true }).click();
   await page.getByRole('button', { name: 'Xóa', exact: true }).click();
   await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
   await expect(page.getByText('Không có dữ liệu phù hợp.')).toBeVisible();

@@ -123,15 +123,20 @@ export function validateMutation(url, method, data) {
     if (
       !data.tickets?.length ||
       data.tickets.some(
-        (t) =>
-          !number(t.showtimeId, 1) ||
-          !number(t.sRow, 1) ||
-          !number(t.sColumn, 1) ||
-          !number(t.tPrice),
+        (t) => !number(t.showtimeId, 1) || !number(t.sRow, 1) || !number(t.sColumn, 1),
       )
     )
-      fail('Đơn hàng cần vé, ghế và giá hợp lệ.');
-    if (data.addons?.some((a) => !number(a.quantity, 1) || !number(a.price)))
+      fail('Đơn hàng cần vé và ghế hợp lệ.');
+    if (
+      data.addons?.some(
+        (a) =>
+          !Number.isInteger(a.quantity) ||
+          a.quantity < 1 ||
+          !Number.isInteger(a.productId) ||
+          a.productId < 1 ||
+          !['FOOD_DRINK', 'MERCHANDISE'].includes(a.itemType),
+      )
+    )
       fail('Số lượng sản phẩm trong đơn không hợp lệ.');
   }
 }

@@ -1,3 +1,4 @@
+import { numericFields } from '@/utils/formNumbers';
 import { nextCouponAvailable, businessTime } from '@/utils/business';
 import { toast } from 'sonner';
 import React, { useEffect, useState } from 'react';
@@ -51,19 +52,28 @@ export default function CouponFormModal({ isOpen, onClose, onSave, initialData }
   }, [initialData, isOpen]);
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const values = numericFields(formData, [
+      'saleOff',
+      'releaseNum',
+      'minOrderTotal',
+      'maxDiscount',
+    ]);
     if (isSaving) return;
     if (
-      !Number.isFinite(businessTime(formData.startDate)) ||
-      !Number.isFinite(businessTime(formData.endDate, true)) ||
-      businessTime(formData.endDate, true) < businessTime(formData.startDate) ||
-      formData.saleOff < 1 ||
-      formData.saleOff > 100 ||
-      !Number.isInteger(formData.releaseNum) ||
-      !Number.isInteger(formData.availNum) ||
-      formData.releaseNum < 0 ||
-      formData.availNum < 0 ||
-      formData.minOrderTotal < 0 ||
-      formData.maxDiscount < 0
+      !['saleOff', 'releaseNum', 'minOrderTotal', 'maxDiscount'].every((field) =>
+        Number.isFinite(values[field]),
+      ) ||
+      !Number.isFinite(businessTime(values.startDate)) ||
+      !Number.isFinite(businessTime(values.endDate, true)) ||
+      businessTime(values.endDate, true) < businessTime(values.startDate) ||
+      values.saleOff < 1 ||
+      values.saleOff > 100 ||
+      !Number.isInteger(values.releaseNum) ||
+      !Number.isInteger(values.availNum) ||
+      values.releaseNum < 0 ||
+      values.availNum < 0 ||
+      values.minOrderTotal < 0 ||
+      values.maxDiscount < 0
     ) {
       setError('Kiểm tra ngày hiệu lực, tỷ lệ giảm và số lượng còn lại.');
       return;
@@ -71,8 +81,8 @@ export default function CouponFormModal({ isOpen, onClose, onSave, initialData }
     setError('');
     setIsSaving(true);
     try {
-      nextCouponAvailable(initialData, formData.releaseNum);
-      const { availNum, ...payload } = formData;
+      nextCouponAvailable(initialData, values.releaseNum);
+      const { availNum, ...payload } = values;
       await onSave(payload);
       onClose();
     } catch (error) {
@@ -82,8 +92,11 @@ export default function CouponFormModal({ isOpen, onClose, onSave, initialData }
     }
   };
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-xl bg-white/95 backdrop-blur-xl border-none shadow-2xl rounded-[32px] max-h-[90dvh] overflow-y-auto p-0 animate-in zoom-in-95 duration-300">
+    <Dialog open={isOpen} onOpenChange={(open) => !open && !isSaving && onClose()}>
+      <DialogContent
+        showClose={false}
+        className="max-w-xl bg-white/95 backdrop-blur-xl border-none shadow-2xl rounded-[32px] max-h-[90dvh] overflow-y-auto p-0 animate-in zoom-in-95 duration-300"
+      >
         <div className="bg-gradient-to-br from-indigo-600 to-purple-700 p-8 text-white relative overflow-hidden">
           {/* Decorative Background Pattern */}
           <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-white/10 rounded-full blur-3xl" />
@@ -96,7 +109,7 @@ export default function CouponFormModal({ isOpen, onClose, onSave, initialData }
               </div>
               <div>
                 <DialogTitle className="text-2xl font-black uppercase tracking-tight leading-none">
-                  {initialData ? 'Cập nhật Voucher' : 'Tạo mã giảm giá'}
+                  {initialData ? 'Cập nhật mã giảm giá' : 'Tạo mã giảm giá'}
                 </DialogTitle>
                 <p className="text-white/60 text-[10px] font-bold uppercase tracking-widest mt-1">
                   Hệ thống ưu đãi khách hàng
@@ -104,6 +117,8 @@ export default function CouponFormModal({ isOpen, onClose, onSave, initialData }
               </div>
             </div>
             <button
+              aria-label="Đóng"
+              disabled={isSaving}
               onClick={onClose}
               className="p-2 hover:bg-white/10 rounded-xl transition-colors"
             >
@@ -121,9 +136,7 @@ export default function CouponFormModal({ isOpen, onClose, onSave, initialData }
                 min="0"
                 required
                 value={formData.minOrderTotal}
-                onChange={(e) =>
-                  setFormData({ ...formData, minOrderTotal: Number(e.target.value) })
-                }
+                onChange={(e) => setFormData({ ...formData, minOrderTotal: e.target.value })}
               />
             </label>
             <label className="field">
@@ -133,7 +146,7 @@ export default function CouponFormModal({ isOpen, onClose, onSave, initialData }
                 min="0"
                 required
                 value={formData.maxDiscount}
-                onChange={(e) => setFormData({ ...formData, maxDiscount: Number(e.target.value) })}
+                onChange={(e) => setFormData({ ...formData, maxDiscount: e.target.value })}
               />
             </label>
           </div>
@@ -177,7 +190,7 @@ export default function CouponFormModal({ isOpen, onClose, onSave, initialData }
                 max="100"
                 required
                 value={formData.saleOff}
-                onChange={(e) => setFormData({ ...formData, saleOff: Number(e.target.value) })}
+                onChange={(e) => setFormData({ ...formData, saleOff: e.target.value })}
                 className="w-full pl-5 pr-12 py-4 bg-gray-50 border border-gray-100 rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-sm transition-all"
                 placeholder="VD: 10"
               />
@@ -199,7 +212,7 @@ export default function CouponFormModal({ isOpen, onClose, onSave, initialData }
                 required
                 aria-invalid={!!initialData && formData.releaseNum < initialData.releaseNum}
                 value={formData.releaseNum}
-                onChange={(e) => setFormData({ ...formData, releaseNum: Number(e.target.value) })}
+                onChange={(e) => setFormData({ ...formData, releaseNum: e.target.value })}
                 className="w-full px-5 py-4 bg-gray-50 border border-gray-100 rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-sm transition-all"
                 placeholder="100"
               />
@@ -245,7 +258,7 @@ export default function CouponFormModal({ isOpen, onClose, onSave, initialData }
               ) : (
                 <Gift className="w-4 h-4" />
               )}
-              {initialData ? 'Cập nhật ngay' : 'Phát hành Voucher'}
+              {initialData ? 'Cập nhật ngay' : 'Phát hành mã giảm giá'}
             </button>
           </div>
         </form>

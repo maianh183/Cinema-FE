@@ -148,7 +148,7 @@ export default function ShowtimesPage() {
       setIsDrawerOpen(false);
       setIsConfirmOpen(false);
     } catch (err) {
-      toast.error('Không thể thực hiện lệnh xóa.');
+      toast.error(err.message || 'Không thể thực hiện lệnh xóa.');
       throw err;
     }
   };
@@ -158,7 +158,7 @@ export default function ShowtimesPage() {
     return (
       <div className="w-full h-screen flex flex-col items-center justify-center font-black text-gray-300 animate-pulse uppercase tracking-[4px]">
         <Loader2 className="w-12 h-12 animate-spin mb-4 text-indigo-500" />
-        Syncing Cinemas...
+        Đang tải lịch chiếu...
       </div>
     );
   if (loadError) return <ErrorState error={loadError} retry={loadData} />;
@@ -186,7 +186,7 @@ export default function ShowtimesPage() {
               )}
               <span className="uppercase">
                 {branches.find((b) => String(b.branchId) === selectedBranch)?.bName ||
-                  'SELECT BRANCH'}
+                  'Chọn chi nhánh'}
               </span>
               {!isManager && (
                 <ChevronDown className="w-4 h-4 group-hover:translate-y-0.5 transition-transform" />

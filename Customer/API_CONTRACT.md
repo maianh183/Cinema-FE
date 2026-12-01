@@ -16,7 +16,7 @@ Tài liệu đặc tả API dành cho giao diện khách hàng của **CMS Cinem
 
 | Đối tượng | Trường dữ liệu / quy tắc |
 |---|---|
-| **Customer** | `cUserId`, `cName`, `email`, `phoneNumber`, `sex`, `avatarUrl`; giao diện có thể ánh xạ sang `userId`, `fullName`, `phone`, `gender`. `birthday`/`dob` chỉ đọc nếu được trả về. |
+| **Customer** | `cUserId`, `cName`, `email`, `phoneNumber`, `sex`, `avatarUrl`; giao diện có thể ánh xạ sang `userId`, `fullName`, `phone`, `gender`. `birthday` là ngày sinh tùy chọn; giao diện ánh xạ sang `dob`. |
 | **Movie** | `movieId`, `mName`, `slug`, `descript`, `runTime`, `releaseDate`, `closingDate`, `ageRating`, `posterUrl`, `trailerUrl`, `genres`, `actors`, `formats`. |
 | **Branch** | `branchId`, `bName`, `bAddress`, `phoneNumbers`, `totalRooms`. |
 | **Room** | `branchId`, `roomId`, `rType`, `rCapacity`, `basePrice`, `totalSeats`. |
@@ -63,7 +63,7 @@ Response công khai chỉ chứa dữ liệu cần hiển thị, không trả em
 | POST | `/auth/login` | `{email,password,provider:"LOCAL"}` | `{user,csrfToken}`; tạo session cookie |
 | POST | `/auth/register` | `{cName,email,password,phoneNumber,sex}` | Hồ sơ Customer và session |
 | POST | `/auth/logout` | `{}` | `{loggedOut:true}`; hủy phiên |
-| PUT | `/customers/me` | `{cName,phoneNumber,sex}` | Hồ sơ đã cập nhật |
+| PUT | `/customers/me` | `{cName,phoneNumber,sex,birthday?}` | Hồ sơ đã cập nhật; ngày sinh rỗng/null để xóa |
 | POST | `/customers/me/avatar` | Multipart, field `file` | Hồ sơ chứa `avatarUrl` |
 | POST | `/auth/change-password` | `{oldPassword,newPassword}` | `{changed:true}` |
 | POST | `/auth/forgot-password` | `{email}` | Thông báo trung lập |

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { authService } from '../services/customer.js';
 import { setCsrf } from '../services/api.js';
+import { useCartStore } from './cartStore.js';
 export const useUserStore = create((set) => ({
   user: null,
   ready: false,
@@ -8,12 +9,14 @@ export const useUserStore = create((set) => ({
   setUser: (user) => {
     if (user?.role !== 'CUSTOMER') throw Error('Vui lòng dùng tài khoản khách hàng.');
     setCsrf(user.csrfToken);
+    useCartStore.getState().bindOwner(user.userId);
     set({ user, ready: true, error: null });
   },
   restore: async () => {
     try {
       const user = await authService.me();
       if (user.role !== 'CUSTOMER') throw Error('Tài khoản này không thuộc khu vực khách hàng.');
+      useCartStore.getState().bindOwner(user.userId);
       set({ user, ready: true, error: null });
     } catch (e) {
       set({

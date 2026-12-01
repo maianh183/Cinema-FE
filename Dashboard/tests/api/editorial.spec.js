@@ -59,7 +59,7 @@ test('contact PATCH failure and wrong acknowledgement do not change detail; corr
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText(contact.content);
   expect(await page.evaluate(() => window.injected)).toBeUndefined();
-  for (const message of ['Chưa lưu được trạng thái', 'API chưa xác nhận trạng thái liên hệ']) {
+  for (const message of ['Chưa lưu được trạng thái', 'Hệ thống chưa xác nhận trạng thái liên hệ']) {
     await dialog.getByRole('button', { name: 'Đã đọc', exact: true }).click();
     await expect(dialog.getByRole('alert')).toContainText(message);
     await expect(dialog).toContainText('Trạng thái: Chưa đọc');

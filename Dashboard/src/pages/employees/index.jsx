@@ -175,7 +175,7 @@ export default function EmployeesPage() {
     }
     try {
       const saved = await employeeService.save(employeeData, selectedEmployee?.eUserId);
-      if (!saved?.eUserId) throw new Error('API chưa trả về hồ sơ nhân viên đã lưu.');
+      if (!saved?.eUserId) throw new Error('Hệ thống chưa trả về hồ sơ nhân viên đã lưu.');
       setEmployees((prev) =>
         selectedEmployee
           ? prev.map((row) => (String(row.eUserId) === String(saved.eUserId) ? saved : row))
@@ -209,7 +209,7 @@ export default function EmployeesPage() {
       toast.success('Đã xóa nhân viên');
       setOpenMenuId(null);
     } catch (error) {
-      toast.error('Lỗi khi thực hiện lệnh xóa');
+      toast.error(error.message || 'Lỗi khi thực hiện lệnh xóa');
       throw error;
     }
   };
@@ -234,7 +234,7 @@ export default function EmployeesPage() {
       <div className="flex items-end justify-between mb-10 px-4">
         <div>
           <span className="text-[11px] font-bold text-indigo-500 uppercase tracking-[2px] mb-1 block">
-            Personnel
+            Nhân sự
           </span>
           <h1 className="text-2xl font-semibold">Nhân viên</h1>
         </div>
@@ -597,9 +597,9 @@ export default function EmployeesPage() {
                       defaultValue={selectedEmployee?.userType || 'STAFF'}
                       className="w-full px-5 py-3.5 bg-gray-50 border border-gray-100 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-sm cursor-pointer uppercase"
                     >
-                      <option value="STAFF">Staff</option>
-                      {user.role === 'ADMIN' && <option value="MANAGER">Manager</option>}
-                      {user.role === 'ADMIN' && <option value="ADMIN">Admin</option>}
+                      <option value="STAFF">Nhân viên</option>
+                      {user.role === 'ADMIN' && <option value="MANAGER">Quản lý</option>}
+                      {user.role === 'ADMIN' && <option value="ADMIN">Quản trị viên</option>}
                     </select>
                   </div>
 
@@ -634,10 +634,10 @@ export default function EmployeesPage() {
 
                   <div className="space-y-2">
                     <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">
-                      Lương cơ bản ($)
+                      Lương cơ bản (VNĐ)
                     </label>
                     <input
-                      aria-label="Lương cơ bản ($)"
+                      aria-label="Lương cơ bản (VNĐ)"
                       name="salary"
                       type="number"
                       defaultValue={selectedEmployee?.salary}
@@ -669,10 +669,10 @@ export default function EmployeesPage() {
                     can(user, 'employees', 'assign-role') &&
                     permissionCatalog.length > 0 && (
                       <fieldset className="w-full max-h-60 overflow-y-auto border rounded-xl p-4">
-                        <legend className="text-sm">Quyền được backend cho phép cấp</legend>
+                        <legend className="text-sm">Quyền có thể phân công</legend>
                         <p className="text-xs text-gray-500 mb-2">
-                          Chưa chọn tùy chỉnh: backend áp dụng quyền theo vai trò. Chọn ô để gửi
-                          danh sách quyền cụ thể.
+                          Mặc định áp dụng quyền theo vai trò. Chọn các quyền để tùy chỉnh phân
+                          công.
                         </p>
                         {permissionCatalog.map((p) => (
                           <label key={p.key} className="flex gap-2 text-xs py-1">

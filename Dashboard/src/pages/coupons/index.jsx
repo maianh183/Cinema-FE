@@ -86,7 +86,7 @@ export default function CouponsPage() {
       <div className="flex h-[80vh] flex-col items-center justify-center gap-4">
         <Loader2 className="w-12 h-12 animate-spin text-indigo-500" />
         <p className="text-xs font-black text-gray-400 uppercase tracking-[3px]">
-          Đang tải dữ liệu voucher...
+          Đang tải mã giảm giá...
         </p>
       </div>
     );
@@ -98,7 +98,7 @@ export default function CouponsPage() {
       <div className="flex items-end justify-between mb-10 shrink-0">
         <div>
           <span className="text-[11px] font-bold text-indigo-500 uppercase tracking-[2.2px] mb-1 block">
-            Promotion & Rewards
+            Khuyến mãi và ưu đãi
           </span>
           <h1 className="text-2xl font-semibold">Mã giảm giá</h1>
         </div>
@@ -141,7 +141,7 @@ export default function CouponsPage() {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input
               type="text"
-              placeholder="Tìm theo ID voucher..."
+              placeholder="Tìm theo mã giảm giá..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-12 pr-4 py-3 bg-white border border-gray-200 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-inner"
@@ -168,7 +168,7 @@ export default function CouponsPage() {
             <thead>
               <tr className="border-b border-gray-50">
                 <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                  Mã Voucher
+                  Mã giảm giá
                 </th>
                 <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">
                   Mức giảm
@@ -269,7 +269,7 @@ export default function CouponsPage() {
                     colSpan={6}
                     className="py-20 text-center text-gray-300 font-bold uppercase tracking-[4px] text-xs"
                   >
-                    Không tìm thấy mã voucher nào
+                    Không tìm thấy mã giảm giá nào
                   </td>
                 </tr>
               )}
@@ -289,8 +289,8 @@ export default function CouponsPage() {
         isOpen={isConfirmOpen}
         onClose={() => setIsConfirmOpen(false)}
         onConfirm={confirmDelete}
-        title="Xác nhận xóa Voucher"
-        description={`Bạn có chắc chắn muốn xóa mã giảm giá #${couponToDelete}? Hành động này sẽ gỡ bỏ vĩnh viễn voucher khỏi hệ thống.`}
+        title="Xác nhận xóa mã giảm giá"
+        description={`Bạn có chắc chắn muốn xóa mã giảm giá #${couponToDelete}? Hành động này sẽ gỡ bỏ vĩnh viễn mã giảm giá khỏi hệ thống.`}
       />
       <Pagination {...pagination} />
     </div>

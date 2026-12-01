@@ -1,3 +1,4 @@
+import { numericFields } from '@/utils/formNumbers';
 import { resourceService } from '@/services/contentService';
 import { useEffect, useState } from 'react';
 import { Package, Loader2, DollarSign, Tag } from 'lucide-react';
@@ -56,16 +57,17 @@ export default function ProductFormModal({ isOpen, onClose, onSave, initialData 
   }, [initialData, isOpen]);
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const values = numericFields(formData, ['price', 'quantity']);
     if (isSaving || isUploading) return;
     if (
-      !formData.name.trim() ||
-      formData.price < 0 ||
-      !Number.isFinite(formData.price) ||
-      !Number.isInteger(formData.quantity) ||
-      formData.quantity < 0 ||
-      !formData.startDate ||
-      !formData.endDate ||
-      formData.endDate < formData.startDate
+      !values.name.trim() ||
+      values.price < 0 ||
+      !Number.isFinite(values.price) ||
+      !Number.isInteger(values.quantity) ||
+      values.quantity < 0 ||
+      !values.startDate ||
+      !values.endDate ||
+      values.endDate < values.startDate
     ) {
       toast.error('Kiểm tra tên, giá, số lượng và thời gian bán sản phẩm.');
       return;
@@ -73,26 +75,26 @@ export default function ProductFormModal({ isOpen, onClose, onSave, initialData 
     setIsSaving(true);
     try {
       let requestData;
-      if (formData.type === 'Food') {
+      if (values.type === 'Food') {
         requestData = {
-          pName: formData.name,
-          pType: formData.category || 'Combo',
-          price: formData.price,
-          quantity: formData.quantity,
-          imgUrl: formData.imageUrl,
-          description: formData.description,
-          startDate: formData.startDate,
-          endDate: formData.endDate,
+          pName: values.name,
+          pType: values.category || 'Combo',
+          price: values.price,
+          quantity: values.quantity,
+          imgUrl: values.imageUrl,
+          description: values.description,
+          startDate: values.startDate,
+          endDate: values.endDate,
         };
       } else {
         requestData = {
-          merchName: formData.name,
-          price: formData.price,
-          availNum: formData.quantity,
-          imgUrl: formData.imageUrl,
-          description: formData.description,
-          startDate: formData.startDate,
-          endDate: formData.endDate,
+          merchName: values.name,
+          price: values.price,
+          availNum: values.quantity,
+          imgUrl: values.imageUrl,
+          description: values.description,
+          startDate: values.startDate,
+          endDate: values.endDate,
         };
       }
       await onSave(requestData);
@@ -156,8 +158,8 @@ export default function ProductFormModal({ isOpen, onClose, onSave, initialData 
                   onChange={(e) => setFormData({ ...formData, type: e.target.value })}
                   className="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 outline-none"
                 >
-                  <option value="Food">Food & Drink</option>
-                  <option value="Merchandise">Merchandise</option>
+                  <option value="Food">Bắp nước</option>
+                  <option value="Merchandise">Quà lưu niệm</option>
                 </select>
               </div>
               <div className="space-y-2">
@@ -199,7 +201,7 @@ export default function ProductFormModal({ isOpen, onClose, onSave, initialData 
                   min="0"
                   step="0.01"
                   value={formData.price}
-                  onChange={(e) => setFormData({ ...formData, price: Number(e.target.value) })}
+                  onChange={(e) => setFormData({ ...formData, price: e.target.value })}
                   className="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 outline-none"
                 />
               </div>
@@ -214,7 +216,7 @@ export default function ProductFormModal({ isOpen, onClose, onSave, initialData 
                   min="0"
                   step="1"
                   value={formData.quantity}
-                  onChange={(e) => setFormData({ ...formData, quantity: Number(e.target.value) })}
+                  onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
                   className="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 outline-none"
                 />
               </div>

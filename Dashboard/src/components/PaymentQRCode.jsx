@@ -19,7 +19,7 @@ export default function PaymentQRCode({ url }) {
     };
   }, [url]);
   return image ? (
-    <img src={image} alt="Mã QR thanh toán do API cấp" className="w-48 h-48 rounded-xl" />
+    <img src={image} alt="Mã QR thanh toán" className="w-48 h-48 rounded-xl" />
   ) : (
     <p>Không có mã thanh toán hợp lệ.</p>
   );

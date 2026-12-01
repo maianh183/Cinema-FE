@@ -60,7 +60,7 @@ export default function ShiftPage() {
         !Array.isArray(people) ||
         people.some((p) => !inBranchScope(user, p.branchId))
       )
-        throw new Error('API trả dữ liệu ngoài phạm vi chi nhánh được cấp.');
+        throw new Error('Hệ thống trả dữ liệu ngoài phạm vi chi nhánh được cấp.');
       if (live) {
         setShifts(rows);
         setEmployees(people);

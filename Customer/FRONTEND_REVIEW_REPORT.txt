@@ -1,0 +1,167 @@
+BÁO CÁO REVIEW FRONTEND CINEMA — 01/12/2026
+
+1. TỔNG QUAN
+Đã triển khai các nhóm sửa Customer, Dashboard và kiểm thử hồi quy trong hai thư mục frontend. Giữ bố cục, màu sắc và nghiệp vụ đang có. Không chỉnh sửa Backend, endpoint, PHP hoặc database. Đã so sánh SHA-256 và tập tên của toàn bộ 67 file Backend với thời điểm bắt đầu: không có file thêm, xóa hoặc thay đổi.
+
+2. CUSTOMER
+- Header: avatar/tên, menu Hồ sơ/Lịch sử/Giỏ hàng/Đăng xuất, badge số lượng. Click ngoài, Escape, bàn phím và mobile. Menu mobile được kiểm tra nằm trong viewport.
+- Avatar: dùng avatarUrl do máy chủ trả; đồng bộ Zustand sau upload nên Header và hồ sơ đổi ngay. Có fallback chữ cái khi thiếu/hỏng ảnh. URL /uploads được giải theo origin máy chủ, không ghép vào /api.
+- Hồ sơ: gửi birthday khi cập nhật PUT /customers/me; cho phép ngày sinh rỗng. Đăng ký thật vẫn dùng allowlist đăng ký hiện có, không tự thêm birthday vào request đăng ký.
+- Lịch sử: route bảo vệ /account/orders; /history chuyển tới route mới. Có lọc trạng thái, phân trang, loading/error/retry/empty, chi tiết và tổng tiền từ máy chủ. Hiển thị phim, rạp/phòng, suất/ghế, nhóm bắp nước/quà lưu niệm, số lượng, giá và thành tiền khi response có. Lịch sử giao dịch tải riêng để lỗi giao dịch không che danh sách đơn.
+- Snapshot: sửa adapter nhận productName/itemName/pName/merchName. Nguyên nhân mất tên quà là mapping bỏ sót tên snapshot trong addonDetails, không phải thiếu sản phẩm trong danh mục. Không truy vấn lại tên sản phẩm hiện tại để dựng lịch sử.
+- Giỏ hàng: mở từ Header, ảnh/giá/số lượng/xóa/tạm tính, quay lại sản phẩm hoặc thanh toán. Ràng buộc giỏ theo tài khoản và xóa giỏ/phiên đặt ghế khi đăng xuất hoặc hết phiên. Kiểm tra lại sản phẩm đang bán/tồn kho từ danh mục trước tạo đơn.
+- Ghế: lưu tọa độ ghế đang chọn trong sessionStorage theo suất/tài khoản; quay lại lấy trạng thái và giá mới nhất để xác định lựa chọn còn hợp lệ. Thông tin giữ ghế vẫn dùng reservation do máy chủ xác nhận, không tự kéo dài thời gian giữ.
+- Phim: poster, tên phim có liên kết riêng tới chi tiết; nút mua vé giữ đường vào phần đặt vé. Không lồng link/button.
+- Mua sản phẩm: xác nhận sau thêm, liên kết xem giỏ/tiếp tục mua/quay lại thanh toán; chặn thao tác thêm liên tục ngoài ý muốn.
+- Coupon: giữ lựa chọn có thể bỏ/đổi khi đơn xuống dưới mức tối thiểu, thông báo mức cần đạt. maxDiscount=0 hiển thị không giới hạn. Chặn coupon không hợp lệ khỏi payload. Tổng phía client chỉ để hiển thị, giá trị chính thức lấy từ đơn Backend.
+- Chờ thanh toán: nguyên nhân nhấp nháy là refresh dùng chung đặt lại loading và thay nội dung đang hiển thị. Tách lần tải đầu và refresh nền, bỏ dữ liệu cũ chỉ khi đổi khóa. Một luồng polling có dọn timer, tránh request chồng, bỏ qua tab ẩn, kiểm tra khi quay lại, ngừng ở trạng thái kết thúc. Không suy ra PAID từ redirect/query/localStorage. Chỉ hiện tiếp tục thanh toán cho đơn CUSTOMER AWAITING_PAYMENT chưa hết hạn.
+
+3. DASHBOARD
+- Dialog xóa: portal/lớp xác nhận cao hơn drawer và modal; nút Hủy/Xác nhận được kiểm tra bằng hit-testing trong E2E. Khi API từ chối xóa, giữ hộp thoại và thông báo có ý nghĩa.
+- CatalogSelector: đóng bằng toggle/click ngoài/Escape mà không mất lựa chọn. Escape khi selector mở không vô tình đóng cả form phim. Giữ tìm kiếm và thêm/xóa mục; xác nhận xóa dùng dialog của dự án.
+- Input số: giữ chuỗi trong khi nhập, parse ở submit cho phim/sản phẩm/coupon và form dùng chung. Cho xóa sạch, không biến chuỗi rỗng thành 0 hợp lệ; kiểm tra finite/integer/min trước gửi. Giá trị 0 hợp lệ vẫn được giữ.
+- Lỗi xóa: chuẩn hóa message/error/errors, ưu tiên thông báo có ý nghĩa, chặn SQL/stack trace. Áp dụng qua tầng API và các màn hình phim/lịch chiếu/sản phẩm/các mục liên quan.
+- Coupon modal: tắt nút đóng mặc định khi dùng nút đóng riêng, chỉ còn một X.
+- Tiền tệ: format chung vi-VN/VND; sửa POS và nhãn lương, không đổi thang giá trị tiền.
+- POS: nút Tạo đơn hàng phù hợp cả khách lẻ/thành viên; customerId vẫn tùy chọn theo Backend. Payload chỉ gửi định danh ghế/sản phẩm/số lượng, bỏ các trường giá/tên do client tự tính.
+- Avatar khách hàng: danh sách và chi tiết dùng avatarUrl hiện có, fallback khi lỗi tải và resolver URL thống nhất.
+- Báo cáo: Lọc suất chiếu mở bộ lọc ngày/phòng trên dữ liệu occupancy đã nhận; không giả vờ gọi API lọc mới. Có xóa bộ lọc/empty state. Sửa class màu nền icon thành các class Tailwind tĩnh để được build đầy đủ.
+
+4. UI/UX
+Giữ phong cách hiện có; sửa nội dung hướng người dùng thay cho PHP/Backend/response/thư viện, Việt hóa các nhãn được nêu và nhiều thông báo/placeholder liên quan. Giữ tên phim, thương hiệu và dữ liệu nghiệp vụ. Có focus, loading/disabled, thông báo lỗi và đường quay lại luồng mua. Kiểm thử responsive tại 375/768/1024/1440px; xem trực tiếp ảnh menu mở trên mobile. Kiểm tra Escape, bàn phím, click ngoài, lớp dialog và lỗi tải avatar. Không dùng alert()/confirm() trình duyệt cho các thao tác đã sửa.
+
+5. BACKEND COMPATIBILITY
+Đã đọc hai API_CONTRACT.md trước sửa và đối chiếu CustomerController, OrderController, OrderService, OrderSerializer, Uploader cùng controller/service liên quan Movie/Showtime/Coupon/Employee/Product/Statistics và route.
+API trọng tâm:
+- GET /customers, GET /customers/:cUserId; PUT /customers/me; POST /customers/me/avatar.
+- POST/GET /customer/orders; GET /customer/orders/:orderId; POST /customer/orders/:orderId/payment; GET /customer/payments.
+- Các API giữ ghế hiện có; tạo đơn POS; CRUD phim/lịch chiếu/sản phẩm/coupon; nhân viên và GET /statistics/occupancy.
+Đã đối chiếu allowlist birthday và đăng ký, snapshot item_name thành tên addon, max_discount=0 không giới hạn, giá/trạng thái đơn do máy chủ xác định, thanh toán lại chỉ khi trạng thái/expiry cho phép. Cập nhật tài liệu FE để phản ánh endpoint đang có, không đổi hợp đồng máy chủ.
+Không phát hiện thiếu endpoint bắt buộc cho các sửa chính. Customer hiện tạo đơn từ reservation: giỏ vẫn là sản phẩm đi kèm vé, không tạo chức năng mua hàng độc lập. Bộ lọc báo cáo là lọc dữ liệu trả về trong khoảng/chi nhánh hiện hành.
+
+6. DANH SÁCH FILE
+Dưới đây là toàn bộ file nguồn, kiểm thử và API_CONTRACT được thêm/sửa so với bản đầu phiên (đường dẫn tương đối Cinema-FE-main/Cinema-FE-main):
+- Customer/src/main.jsx
+- Customer/src/styles.css
+- Customer/src/components/layout/Header.jsx
+- Customer/src/components/shared/Avatar.jsx
+- Customer/src/components/shared/MoviesCard.jsx
+- Customer/src/components/shared/UI.jsx
+- Customer/src/features/booking/components/SeatSelectionLayout.jsx
+- Customer/src/features/checkout/components/CheckoutLayout.jsx
+- Customer/src/lib/media.js
+- Customer/src/mocks/repository.js
+- Customer/src/pages/AccountPages.jsx
+- Customer/src/pages/CatalogPages.jsx
+- Customer/src/services/adapters.js
+- Customer/src/services/api.js
+- Customer/src/services/customer.js
+- Customer/src/store/cartStore.js
+- Customer/src/store/userStore.js
+- Customer/tests/contract.test.js
+- Customer/tests/media.test.js
+- Customer/tests/e2e/account.spec.js
+- Customer/tests/e2e/frontend-review.spec.js
+- Customer/tests/http/contract.spec.js
+- Customer/tests/http/frontend-review.spec.js
+- Customer/tests/http/registration.spec.js
+- Customer/API_CONTRACT.md
+- Dashboard/src/components/ContentTarget.jsx
+- Dashboard/src/components/CouponFormModal.jsx
+- Dashboard/src/components/CustomerAvatar.jsx
+- Dashboard/src/components/FileUpload.jsx
+- Dashboard/src/components/MovieFormModal.jsx
+- Dashboard/src/components/OrderFormModal.jsx
+- Dashboard/src/components/PaymentQRCode.jsx
+- Dashboard/src/components/ProductFormModal.jsx
+- Dashboard/src/components/ShowtimeFormModal.jsx
+- Dashboard/src/components/forms/Fields.jsx
+- Dashboard/src/components/layout/Navigation.jsx
+- Dashboard/src/components/modals/FormModal.jsx
+- Dashboard/src/components/ui/confirm-modal.jsx
+- Dashboard/src/components/ui/movie_dialog.jsx
+- Dashboard/src/layouts/AppLayout.jsx
+- Dashboard/src/pages/auth/Login.jsx
+- Dashboard/src/pages/cinema-reviews/index.jsx
+- Dashboard/src/pages/comment-reports/index.jsx
+- Dashboard/src/pages/content/config.js
+- Dashboard/src/pages/content/ResourcePage.jsx
+- Dashboard/src/pages/customers/index.jsx
+- Dashboard/src/pages/employees/index.jsx
+- Dashboard/src/pages/employees/workshift/index.jsx
+- Dashboard/src/pages/movies/index.jsx
+- Dashboard/src/pages/orders/index.jsx
+- Dashboard/src/pages/products/index.jsx
+- Dashboard/src/pages/reports_analytics/index.jsx
+- Dashboard/src/pages/rooms/index.jsx
+- Dashboard/src/pages/showtimes/index.jsx
+- Dashboard/src/services/api.js
+- Dashboard/src/services/commentReportService.js
+- Dashboard/src/services/contactService.js
+- Dashboard/src/services/contentService.js
+- Dashboard/src/services/fileService.js
+- Dashboard/src/services/orderService.js
+- Dashboard/src/services/workScheduleService.js
+- Dashboard/src/stores/systemStore.js
+- Dashboard/src/utils/apiContract.js
+- Dashboard/src/utils/business.js
+- Dashboard/src/utils/contacts.js
+- Dashboard/src/utils/errorMessage.js
+- Dashboard/src/utils/formNumbers.js
+- Dashboard/src/utils/media.js
+- Dashboard/src/utils/requestValidation.js
+- Dashboard/src/utils/siteContent.js
+- Dashboard/tests/frontend-review.test.js
+- Dashboard/tests/transport-contract.test.js
+- Dashboard/tests/api/business.spec.js
+- Dashboard/tests/api/current-request.spec.js
+- Dashboard/tests/api/editorial.spec.js
+- Dashboard/tests/api/frontend-review.spec.js
+- Dashboard/tests/api/schedule-content.spec.js
+- Dashboard/tests/api/shared-contract.spec.js
+- Dashboard/tests/e2e/business.spec.js
+- Dashboard/tests/e2e/current-request.spec.js
+- Dashboard/tests/e2e/dashboard.spec.js
+- Dashboard/tests/e2e/frontend-review.spec.js
+- Dashboard/tests/e2e/schedule-content.spec.js
+- Dashboard/API_CONTRACT.md
+
+Báo cáo mới: Customer/FRONTEND_REVIEW_REPORT.txt.
+Chứng cứ kiểm thử trong mỗi ứng dụng: lint-review.txt, test-unit-review.txt, e2e-review.txt, http-review.txt, language-review.txt, build-mock-review.txt, build-live-review.txt; Dashboard/integration-review.txt. build-review.txt giữ log build trước lượt cuối. .review-baseline.json là bản ghi hash kiểm toán tạm và được dọn sau khi chốt báo cáo. node_modules, dist, test-results là artifact cài đặt/build/test, không phải thay đổi nghiệp vụ; package.json/package-lock.json không chỉnh sửa trong đợt này.
+
+7. TESTING — ĐÃ THỰC SỰ CHẠY
+Customer:
+- npm run lint: PASS.
+- npm test: 44/44 PASS, không skip.
+- npm run test:e2e: 23/23 PASS (Mock Mode).
+- npm run test:http: 15/15 PASS (VITE_USE_MOCK=false, HTTP fixture).
+- npm run check:language: PASS.
+- VITE_USE_MOCK=true npm run build và VITE_USE_MOCK=false npm run build: PASS cả hai; dist cuối là chế độ false.
+Dashboard:
+- npm run lint: PASS.
+- npm test: 156/156 PASS trong 12 file, không skip.
+- npm run test:e2e: 42/42 PASS (Mock Mode).
+- npm run test:http: 41/41 PASS (VITE_USE_MOCK=false, HTTP fixture).
+- npm run check:language: PASS sau khi đổi đuôi log kiểm thử sang .txt theo quy tắc file của dự án.
+- VITE_USE_MOCK=true npm run build và VITE_USE_MOCK=false npm run build: PASS cả hai; dist cuối là chế độ false.
+Liên ứng dụng:
+- npx playwright test -c playwright.customer-account.config.js (tại Dashboard): 1/1 PASS; cập nhật hồ sơ từ Dashboard được Customer đọc lại qua shared HTTP fixture.
+Các lượt test ban đầu có locator/expectation cũ sau khi Việt hóa và được cập nhật tương ứng; các assertion hành vi vẫn được giữ. Kết quả nêu trên là lượt cuối sau sửa. Không có test thất bại còn bỏ qua. Playwright có cảnh báo NO_COLOR/FORCE_COLOR không ảnh hưởng kết quả.
+Kiểm thử mới bao phủ menu/refresh route, avatar tức thì, snapshot quà, DOM nút thanh toán không bị thay khi refresh, coupon xuống dưới mức tối thiểu và payload, giữ draft/hold qua mua sản phẩm, xóa giỏ khi logout, dialog trên drawer với lỗi 409, selector Escape/click ngoài, input xóa sạch, coupon một X, POS khách lẻ, avatar danh sách/chi tiết, bộ lọc/icon báo cáo.
+
+8. VẤN ĐỀ CHƯA XÁC MINH / GIỚI HẠN
+Không chạy kiểm thử end-to-end với PHP + database hoặc cổng thanh toán thật: môi trường không có lệnh php/mysql trong PATH và phiên này không có hệ thống Backend đã cấu hình để xác minh. Kiểm thử HTTP dùng response fixture đối chiếu source PHP, không phải bằng chứng máy chủ thật đã xử lý giao dịch. Không bổ sung API giả vào ứng dụng, không chuyển chế độ thật sang mock khi API lỗi.
+Cần kiểm tra nghiệm thu trên Backend đang chạy: cookie/CORS, upload và phục vụ ảnh thực tế, tranh chấp ghế/tồn kho đồng thời, webhook/payment provider và hết hạn theo đồng hồ máy chủ. Các phần này phụ thuộc triển khai và không thể kết luận chỉ từ frontend.
+Khi triển khai hosting, cần cấu hình SPA fallback để refresh route /account/orders được trả index.html; Vite/Playwright đã kiểm tra route frontend. Không sửa cấu hình máy chủ Backend để làm việc này.
+Bộ lọc báo cáo không mở rộng dữ liệu ngoài phạm vi response hiện có; không thêm số liệu giả. Không bổ sung mua hàng Customer độc lập khi hợp đồng tạo đơn yêu cầu reservation.
+
+9. HƯỚNG DẪN DEMO
+1) Chọn môi trường rõ ràng: mock để demo mô phỏng; VITE_USE_MOCK=false và VITE_API_BASE_URL đúng máy chủ để nghiệm thu thật. Mock luôn có nhãn mô phỏng và không xác nhận thu tiền thật.
+2) Customer đăng nhập, mở menu bằng chuột/bàn phím, vào hồ sơ đổi avatar/ngày sinh; kiểm tra Header cập nhật ngay.
+3) Mở lịch sử trực tiếp, refresh URL, lọc trạng thái, xem đơn có bắp nước/quà lưu niệm và mở chi tiết.
+4) Click poster/tên phim, chọn suất/ghế; sang sản phẩm, thêm vào giỏ, sửa số lượng rồi quay lại ghế/checkout. Kiểm tra ghế vẫn còn nếu giữ ghế chưa hết hạn.
+5) Chọn coupon có giá trị tối thiểu, giảm sản phẩm xuống dưới mức đó, đọc lý do rồi bỏ/đổi coupon; tạo đơn lấy tổng chính thức từ máy chủ.
+6) Tại trang chờ thanh toán chuyển tab rồi quay lại: nội dung giữ ổn định; chỉ hiện thành công khi GET đơn trả PAID. Thử đơn hết hạn/hủy không có nút thanh toán lại.
+7) Đăng xuất/đăng nhập tài khoản khác và kiểm tra không lẫn giỏ/ghế.
+8) Dashboard mở lịch chiếu rồi xóa: kiểm tra dialog nằm trên panel và lỗi ràng buộc có ý nghĩa. Thử form phim, đóng selector bằng Escape/click ngoài, xóa sạch rồi nhập lại số.
+9) Tạo/sửa coupon (một X); POS khách lẻ/thành viên với VND; xem avatar khách hàng; mở lọc báo cáo ngày/phòng và xóa bộ lọc.

@@ -123,6 +123,7 @@ function App() {
             <Route path="/news/:slug" element={<NewsDetailPage />} />
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/products/:id" element={<ProductPage />} />
+            <Route path="/history" element={<Navigate to="/account/orders" replace />} />
             <Route path="/cart" element={<CartPage />} />
             <Route path="/promotions" element={<PromotionsPage />} />
             <Route path="/login" element={<AuthPage key="login" />} />
@@ -138,7 +139,7 @@ function App() {
               }
             />
             <Route
-              path="/history"
+              path="/account/orders"
               element={
                 <Protected>
                   <HistoryPage />

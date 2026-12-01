@@ -82,7 +82,7 @@ export function nextCouponAvailable(previous, releaseNum) {
     throw new Error('Số lượng phát hành phải là số nguyên không âm.');
   if (!previous) return next;
   if (couponUsage(previous) === null)
-    throw new Error('Số lượng voucher từ API không nhất quán. Vui lòng tải lại dữ liệu.');
+    throw new Error('Số lượng mã giảm giá đã thay đổi. Vui lòng tải lại dữ liệu.');
   const old = Number(previous.releaseNum),
     used = old - Number(previous.availNum);
   if (next < old) throw new Error('Số lượng phát hành không được nhỏ hơn số lượng hiện tại.');

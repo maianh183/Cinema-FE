@@ -3,7 +3,7 @@ export default function ContentTarget({ type, target }) {
   if (!target)
     return (
       <p role="alert" className="text-amber-700">
-        Loại nội dung không được hỗ trợ. Cần đối chiếu API.
+        Chưa thể hiển thị loại nội dung này.
       </p>
     );
   return (

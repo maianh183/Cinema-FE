@@ -9,24 +9,24 @@ test('register and save profile without optional birthday in Mock Mode', async (
   await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill('NewPassword123!');
   await page.getByRole('button', { name: 'Đăng ký', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Tài khoản của bạn' })).toBeVisible();
-  await expect(page.getByLabel('Ngày sinh')).toHaveValue('');
+  await expect(page.getByLabel('Ngày sinh (tùy chọn)', { exact: true })).toHaveValue('');
   await page.getByRole('button', { name: 'Lưu hồ sơ' }).click();
   await expect(page.getByText('Đã lưu hồ sơ.')).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel('Ngày sinh')).toHaveValue('');
+  await expect(page.getByLabel('Ngày sinh (tùy chọn)', { exact: true })).toHaveValue('');
 });
 
 test('register, profile, password, avatar, reload session and logout', async ({ page }) => {
   await page.goto('/register');
   await page.getByLabel('Họ tên', { exact: true }).fill('Thành viên kiểm thử');
   await page.getByLabel('Số điện thoại').fill('0901111222');
-  await page.getByLabel('Ngày sinh').fill('2000-05-20');
+  await page.getByLabel('Ngày sinh (tùy chọn)', { exact: true }).fill('2000-05-20');
   await page.getByLabel('Email', { exact: true }).fill('new@example.test');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('NewPassword123!');
   await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill('NewPassword123!');
   await page.getByRole('button', { name: 'Đăng ký', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Tài khoản của bạn' })).toBeVisible();
-  await expect(page.getByLabel('Ngày sinh')).toHaveValue('2000-05-20');
+  await expect(page.getByLabel('Ngày sinh (tùy chọn)', { exact: true })).toHaveValue('2000-05-20');
   await page.getByLabel('Họ tên', { exact: true }).fill('Tên mới');
   await page.getByRole('button', { name: 'Lưu hồ sơ' }).click();
   await expect(page.getByText('Đã lưu hồ sơ.')).toBeVisible();
@@ -44,9 +44,13 @@ test('register, profile, password, avatar, reload session and logout', async ({ 
     ),
   });
   await expect(page.getByText('Đã cập nhật ảnh đại diện.')).toBeVisible();
+  await expect(page.locator('.header-actions img.avatar')).toHaveAttribute(
+    'src',
+    await page.locator('img.avatar.large').getAttribute('src'),
+  );
   await page.reload();
   await expect(page.getByLabel('Họ tên', { exact: true })).toHaveValue('Tên mới');
-  await expect(page.getByLabel('Ngày sinh')).toHaveValue('2000-05-20');
+  await expect(page.getByLabel('Ngày sinh (tùy chọn)', { exact: true })).toHaveValue('2000-05-20');
   await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
   await expect(page).toHaveURL(/\/login/);
   await page.getByLabel('Email', { exact: true }).fill('new@example.test');

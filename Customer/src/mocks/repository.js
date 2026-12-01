@@ -273,8 +273,7 @@ export function createRepository({ now = () => Date.now(), storage = null } = {}
       return {
         message: 'Demo: không gửi email thật. Tài khoản mẫu vẫn dùng mật khẩu được công bố.',
       };
-    if (p === '/auth/reset-password')
-      fail('Demo không phát hành token khôi phục. Cần email từ PHP backend.');
+    if (p === '/auth/reset-password') fail('Chế độ demo không gửi email khôi phục mật khẩu.');
     if (p === '/public/movies') return db.movies;
     if (p.startsWith('/public/movies/slug/'))
       return find(db.movies, 'slug', decodeURIComponent(p.split('/').pop()));

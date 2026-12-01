@@ -83,7 +83,7 @@ export default function FileUpload({
           />
         </label>
       )}
-      <p className="text-xs text-gray-500">JPG, PNG, WebP · tối đa 5 MB · lưu qua PHP server</p>
+      <p className="text-xs text-gray-500">JPG, PNG, WebP · tối đa 5 MB</p>
       <div className="flex flex-wrap gap-2">
         {can(user, 'media') && (
           <button type="button" className="btn-secondary" disabled={busy} onClick={() => pick()}>

@@ -57,7 +57,7 @@ test('rooms start empty, selection and branch switch clear seats', async ({ page
   await nav(page, 'Phòng & ghế');
   await expect(page.getByRole('heading', { name: 'Chưa chọn phòng chiếu' })).toBeVisible();
   await expect(page.getByText('MÀN HÌNH CHÍNH')).toHaveCount(0);
-  await page.getByRole('heading', { name: 'Room 1', exact: true }).click();
+  await page.getByRole('heading', { name: 'Phòng 1', exact: true }).click();
   await expect(page.getByText('MÀN HÌNH CHÍNH')).toBeVisible();
   await page.getByLabel('Chi nhánh phòng chiếu').selectOption('2');
   await expect(page.getByRole('heading', { name: 'Chưa chọn phòng chiếu' })).toBeVisible();
@@ -70,7 +70,7 @@ test('manager creates edits locks activates and deletes staff', async ({ page })
   const form = page.getByRole('dialog', { name: 'Hồ sơ nhân viên' });
   await form.getByLabel('Họ và tên khai sinh', { exact: true }).fill('Nhân viên hồi quy');
   await form.getByLabel('Email công việc', { exact: true }).fill('regression@example.test');
-  await form.getByLabel('Lương cơ bản ($)', { exact: true }).fill('8000000');
+  await form.getByLabel('Lương cơ bản (VNĐ)', { exact: true }).fill('8000000');
   await form.getByLabel('Mật khẩu', { exact: true }).fill('Demo@12345');
   await form.getByRole('button', { name: 'Thêm nhân viên', exact: true }).click();
   await expect(form).toHaveCount(0);

@@ -52,14 +52,7 @@ export default function Fields({
                   type={f.type || 'text'}
                   disabled={disabled || f.readOnly}
                   value={values[f.name] ?? ''}
-                  onChange={(e) =>
-                    onChange(
-                      f.name,
-                      f.type === 'number' && e.target.value !== ''
-                        ? Number(e.target.value)
-                        : e.target.value,
-                    )
-                  }
+                  onChange={(e) => onChange(f.name, e.target.value)}
                   required={f.required}
                   maxLength={f.maxLength}
                   min={f.min}

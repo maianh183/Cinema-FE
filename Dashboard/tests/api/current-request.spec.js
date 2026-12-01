@@ -61,7 +61,7 @@ test('cancel HTTP failure and malformed response preserve pending; valid retry c
   await expect(dialog.getByRole('alert')).toContainText('Không thể hủy đơn');
   await expect(row).not.toContainText('Đã hủy');
   await dialog.getByRole('button', { name: 'Hủy đơn', exact: true }).click();
-  await expect(dialog.getByRole('alert')).toContainText('API chưa xác nhận hủy đơn');
+  await expect(dialog.getByRole('alert')).toContainText('Hệ thống chưa xác nhận hủy đơn');
   await dialog.getByRole('button', { name: 'Hủy đơn', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(row).toContainText('Đã hủy');
@@ -100,7 +100,7 @@ test('room save failure prevents navigation and keeps edited seats until retry s
     return route.fulfill({ status: 404, body: 'Unknown' });
   });
   await page.goto('/rooms');
-  await page.getByRole('heading', { name: 'Room 1', exact: true }).click();
+  await page.getByRole('heading', { name: 'Phòng 1', exact: true }).click();
   await page.getByRole('button', { name: 'Chỉnh sửa sơ đồ' }).click();
   await page.getByRole('button', { name: 'VIP', exact: true }).click();
   await page.getByRole('button', { name: 'Ghế A1', exact: true }).click();

@@ -115,7 +115,7 @@ export function validateSection(
   return Object.fromEntries(Object.keys(schema.fields).map((key) => [key, data[key]]));
 }
 export function siteContentDto(data, options = {}) {
-  if (!data || typeof data !== 'object') throw new Error('API chưa trả nội dung website.');
+  if (!data || typeof data !== 'object') throw new Error('Hệ thống chưa trả nội dung website.');
   return Object.fromEntries(
     Object.keys(siteSections).map((section) => [
       section,

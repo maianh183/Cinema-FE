@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { catalogService } from '../services/customer.js';
 import {
@@ -265,6 +265,7 @@ const productLabels = {
   INVALID: 'Chưa có dữ liệu hợp lệ',
 };
 export function ProductsPage() {
+  const reservation = useBookingStore((s) => s.reservation);
   const resource = useResource(catalogService.products),
     [q, setQ] = useState(''),
     [category, setCategory] = useState(''),
@@ -275,6 +276,16 @@ export function ProductsPage() {
   return (
     <Page title="Sản phẩm" description="Đồ ăn, thức uống và quà lưu niệm cho buổi xem phim.">
       <Metadata title="Sản phẩm" />
+      <div className="shopping-links">
+        <Link className="text-button" to="/cart">
+          Xem giỏ hàng
+        </Link>
+        {reservation && (
+          <Link className="btn secondary" to="/checkout">
+            Quay lại thanh toán
+          </Link>
+        )}
+      </div>
       <div className="filters">
         <Field
           label="Tìm sản phẩm"
@@ -293,8 +304,8 @@ export function ProductsPage() {
             }}
           >
             <option value="">Tất cả</option>
-            <option value="FOOD_DRINK">Food & Drink</option>
-            <option value="MERCHANDISE">Merchandise</option>
+            <option value="FOOD_DRINK">Bắp nước</option>
+            <option value="MERCHANDISE">Quà lưu niệm</option>
           </select>
         </Field>
       </div>
@@ -311,9 +322,7 @@ export function ProductsPage() {
                 alt={productName(p)}
                 loading="lazy"
               />
-              <p className="eyebrow">
-                {p.itemType === 'FOOD_DRINK' ? 'Food & Drink' : 'Merchandise'}
-              </p>
+              <p className="eyebrow">{p.itemType === 'FOOD_DRINK' ? 'Bắp nước' : 'Quà lưu niệm'}</p>
               <h2>{productName(p)}</h2>
               <strong>{money(p.price)}</strong>
               <p className="status-badge" data-status={productStatus(p)}>
@@ -329,6 +338,8 @@ export function ProductsPage() {
   );
 }
 export function ProductPage() {
+  const reservation = useBookingStore((s) => s.reservation),
+    lastAdd = useRef(0);
   const { id } = useParams(),
     [params] = useSearchParams(),
     resource = useResource(catalogService.products),
@@ -372,10 +383,15 @@ export function ProductPage() {
                 <Feedback action={action} />
                 <button
                   className="btn"
-                  disabled={productStatus(product) !== 'ACTIVE'}
+                  disabled={action.busy || productStatus(product) !== 'ACTIVE'}
                   onClick={() =>
                     action.run(async (notify) => {
+                      if (Date.now() - lastAdd.current < 700) {
+                        notify('Đã thêm vào giỏ hàng.');
+                        return;
+                      }
                       add(product, quantity);
+                      lastAdd.current = Date.now();
                       notify('Đã thêm vào giỏ hàng.');
                     })
                   }
@@ -385,6 +401,14 @@ export function ProductPage() {
                 <Link className="text-button" to="/cart">
                   Xem giỏ hàng
                 </Link>
+                <Link className="text-button" to="/products">
+                  Tiếp tục mua sắm
+                </Link>
+                {reservation && (
+                  <Link className="btn secondary" to="/checkout">
+                    Quay lại thanh toán
+                  </Link>
+                )}
               </div>
             </div>
           </>
@@ -406,9 +430,17 @@ export function CartItems({ products }) {
       {!rows.length && <Empty>Giỏ hàng chưa có sản phẩm.</Empty>}
       {rows.map((i) => (
         <article className="cart-row panel" key={productKey(i)}>
+          {i.product && (
+            <img
+              className="cart-thumbnail"
+              src={i.product.imgUrl || '/placeholder-product.svg'}
+              alt={productName(i.product)}
+            />
+          )}
           <div>
             <h3>{i.product ? productName(i.product) : 'Sản phẩm không còn tồn tại'}</h3>
             <p>{i.product ? money(i.product.price) : '—'}</p>
+            {i.product && <p>Thành tiền: {money(i.product.price * i.quantity)}</p>}
             {(!i.product ||
               productStatus(i.product) !== 'ACTIVE' ||
               i.quantity > stock(i.product)) && (
@@ -433,6 +465,7 @@ export function CartItems({ products }) {
 }
 export function CartPage() {
   const reservation = useBookingStore((s) => s.reservation);
+  const draft = useBookingStore((s) => s.draft);
   const resource = useResource(catalogService.products),
     items = useCartStore((s) => s.items),
     total = items.reduce(
@@ -450,11 +483,24 @@ export function CartPage() {
           <p className="muted">
             Sản phẩm được thanh toán kèm vé. Giá và tồn kho được kiểm tra lại khi tạo đơn.
           </p>
-          <Link className="btn" to={reservation ? '/checkout' : '/movies'}>
-            {reservation ? 'Quay lại thanh toán' : 'Chọn phim & đặt vé'}
+          <Link
+            className="btn"
+            to={
+              reservation
+                ? '/checkout'
+                : draft?.seats.length
+                  ? `/booking/showtime/${draft.timeId}`
+                  : '/movies'
+            }
+          >
+            {reservation
+              ? 'Quay lại thanh toán'
+              : draft?.seats.length
+                ? 'Tiếp tục chọn ghế'
+                : 'Chọn phim & đặt vé'}
           </Link>
           <Link className="text-button" to="/products">
-            Thêm sản phẩm
+            Tiếp tục mua sắm
           </Link>
         </div>
       </State>
@@ -471,7 +517,7 @@ export function PromotionsPage() {
         <div className="card-grid">
           {rows.map((c) => (
             <article className="panel coupon" key={c.couponId}>
-              <p className="eyebrow">Voucher #{c.couponId}</p>
+              <p className="eyebrow">Mã giảm giá #{c.couponId}</p>
               <h2>Giảm {c.saleOff}%</h2>
               <p>Đơn tối thiểu {money(c.minOrderTotal || 0)}</p>
               <p>

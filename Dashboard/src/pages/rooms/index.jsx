@@ -1,4 +1,5 @@
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { ConfirmModal } from '@/components/ui/confirm-modal';
 import Pagination from '@/components/tables/Pagination';
 import { usePagination } from '@/hooks/usePagination';
 import { can } from '@/utils/permissions';
@@ -55,6 +56,7 @@ export default function RoomsSeatsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isBulkMode, setIsBulkMode] = useState(false);
   const [isRoomModalOpen, setIsRoomModalOpen] = useState(false);
+  const [roomToDelete, setRoomToDelete] = useState(null);
   const [editingRoom, setEditingRoom] = useState(null);
   // Paint Tool UX
   const [selectedPaintType, setSelectedPaintType] = useState(1); // 1: Thường, 2: VIP, 0: Ngừng sử dụng
@@ -293,14 +295,14 @@ export default function RoomsSeatsPage() {
     }
   };
   const handleDeleteRoom = async (branchId, roomId) => {
-    if (!confirm('Bạn có chắc chắn muốn xóa phòng chiếu này?')) return;
     try {
       await roomService.delete(branchId, roomId);
       setRooms((prev) => prev.filter((r) => !(r.branchId === branchId && r.roomId === roomId)));
       if (activeRoomId === roomId) setActiveRoomId('');
       toast.success('Đã xóa phòng chiếu.');
     } catch (error) {
-      toast.error('Lỗi khi xóa phòng.');
+      toast.error(error.message || 'Lỗi khi xóa phòng.');
+      throw error;
     }
   };
   if (isLoading)
@@ -308,7 +310,7 @@ export default function RoomsSeatsPage() {
       <div className="flex h-[80vh] flex-col items-center justify-center gap-4">
         <Loader2 className="w-12 h-12 animate-spin text-indigo-500" />
         <p className="text-[10px] font-black text-gray-400 uppercase tracking-[4px]">
-          Mapping Theater Grid...
+          Đang tải sơ đồ phòng chiếu…
         </p>
       </div>
     );
@@ -344,7 +346,7 @@ export default function RoomsSeatsPage() {
               </select>
             )}
             <span className="uppercase">
-              {branches.find((b) => b.branchId === activeBranchId)?.bName || 'SELECT BRANCH'}
+              {branches.find((b) => b.branchId === activeBranchId)?.bName || 'Chọn chi nhánh'}
             </span>
             {!isManager && (
               <ChevronDown className="w-3.5 h-3.5 group-hover:translate-y-0.5 transition-all" />
@@ -408,7 +410,7 @@ export default function RoomsSeatsPage() {
                       permission="rooms:delete"
                       onClick={(e) => {
                         e.stopPropagation();
-                        unsaved.request(() => handleDeleteRoom(room.branchId, room.roomId));
+                        unsaved.request(() => setRoomToDelete(room));
                       }}
                       className="p-1.5 hover:bg-rose-50 rounded-lg text-rose-500"
                     >
@@ -417,7 +419,7 @@ export default function RoomsSeatsPage() {
                   </div>
                 </div>
                 <h3 className="text-xl font-black text-gray-800 leading-tight mb-4 uppercase">
-                  Room {room.roomId}
+                  Phòng {room.roomId}
                 </h3>
                 <div className="flex flex-col gap-2">
                   <div className="bg-gray-50 rounded-2xl p-4 flex items-center justify-between shadow-inner">
@@ -546,7 +548,7 @@ export default function RoomsSeatsPage() {
                   {isBulkMode && (
                     <div className="flex flex-wrap gap-2">
                       <button className="btn-secondary" disabled={isSaving} onClick={discard}>
-                        Cancel
+                        Hủy thay đổi
                       </button>
                       <PermissionButton
                         permission="rooms:update"
@@ -577,6 +579,13 @@ export default function RoomsSeatsPage() {
 
       {unsaved.dialog}
       {/* Room Modal */}
+      <ConfirmModal
+        isOpen={!!roomToDelete}
+        title="Xóa phòng chiếu"
+        description={`Bạn có chắc chắn muốn xóa phòng ${roomToDelete?.roomId}?`}
+        onClose={() => setRoomToDelete(null)}
+        onConfirm={() => handleDeleteRoom(roomToDelete.branchId, roomToDelete.roomId)}
+      />
       {isRoomModalOpen && (
         <>
           <div
@@ -650,7 +659,7 @@ export default function RoomsSeatsPage() {
                     defaultValue={editingRoom?.rType || 'Standard'}
                     className="w-full px-5 py-4 bg-gray-50 border-none rounded-2xl font-bold text-sm outline-none cursor-pointer focus:ring-2 focus:ring-indigo-500"
                   >
-                    <option value="Standard">Standard</option>
+                    <option value="Standard">Tiêu chuẩn</option>
                     <option value="2D">2D</option>
                     <option value="3D">3D</option>
                     <option value="IMAX">IMAX</option>

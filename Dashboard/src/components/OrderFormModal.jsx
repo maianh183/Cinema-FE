@@ -1,3 +1,4 @@
+import { useSystemStore } from '@/stores/systemStore';
 import { productKey } from '@/utils/apiContract';
 import PaymentQRCode from '@/components/PaymentQRCode';
 import { useState, useEffect, useMemo } from 'react';
@@ -29,6 +30,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { customerService } from '@/services/customerService';
 export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData }) {
   const { user } = useAuthStore();
+  const formatCurrency = useSystemStore((state) => state.formatCurrency);
   const [step, setStep] = useState('showtime');
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Data State
@@ -240,15 +242,11 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
         roomId: selectedShowtime.roomId,
         sRow: s.sRow,
         sColumn: s.sColumn,
-        tPrice: selectedShowtime.rPrice + s.sPrice,
       })),
       addons: selectedAddons.map((a) => ({
         productId: a.product.productId,
         itemType: a.product.itemType,
-        pType: a.product.itemType === 'FOOD_DRINK' ? a.product.pType : 'MERCHANDISE',
-        pName: a.product.itemType === 'FOOD_DRINK' ? a.product.pName : a.product.merchName,
         quantity: a.quantity,
-        price: a.product.price,
       })),
     };
     try {
@@ -300,7 +298,7 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
     return (
       <>
         <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-md z-[100]" onClick={onClose} />
-        <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] bg-white rounded-[40px] shadow-2xl z-[110] p-10 flex flex-col items-center text-center space-y-8 animate-in zoom-in-95 duration-300">
+        <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(500px,calc(100vw-24px))] bg-white rounded-[40px] shadow-2xl z-[110] p-10 flex flex-col items-center text-center space-y-8 animate-in zoom-in-95 duration-300">
           <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-600">
             <CheckCircle2 className="w-10 h-10" />
           </div>
@@ -332,15 +330,15 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
               </div>
             )}
             <p className="text-[10px] font-black text-indigo-600 uppercase tracking-[4px]">
-              Scan to pay
+              Quét mã để thanh toán
             </p>
           </div>
 
           <div className="w-full space-y-3">
             <p className="text-[11px] font-bold text-gray-400 leading-relaxed">
               Mời khách hàng quét mã QR để hoàn tất thanh toán qua {createdOrder.paymentMethod}.
-              Trạng thái thanh toán được xác nhận bởi backend. Đóng và tải lại chi tiết đơn để kiểm
-              tra.
+              Trạng thái thanh toán được xác nhận sau khi giao dịch hoàn tất. Mở lại chi tiết đơn để
+              kiểm tra.
             </p>
             <div className="flex gap-4 pt-4">
               <button
@@ -370,12 +368,12 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
         className="fixed inset-0 bg-gray-900/60 backdrop-blur-md z-[100] transition-all"
         onClick={onClose}
       />
-      <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[1000px] max-h-[90vh] bg-white rounded-[40px] shadow-2xl z-[110] flex flex-col overflow-hidden animate-in zoom-in-95 duration-300">
+      <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(1000px,calc(100vw-24px))] max-h-[90vh] bg-white rounded-[40px] shadow-2xl z-[110] flex flex-col overflow-hidden animate-in zoom-in-95 duration-300">
         {/* Progress Header */}
         <div className="px-10 py-6 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between">
           <div className="flex items-center gap-10">
             <h2 className="font-black text-gray-800 text-xl uppercase tracking-tighter">
-              {initialData ? 'Chi tiết hóa đơn' : 'POS Terminal'}
+              {initialData ? 'Chi tiết hóa đơn' : 'Bán hàng POS'}
             </h2>
             {!initialData && (
               <div className="flex items-center gap-4">
@@ -429,7 +427,7 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
             <div className="h-full flex flex-col items-center justify-center gap-4">
               <Loader2 className="w-10 h-10 animate-spin text-indigo-500" />
               <p className="text-[10px] font-black text-gray-400 uppercase tracking-[4px]">
-                Fetching Inventory...
+                Đang tải sản phẩm...
               </p>
             </div>
           ) : (
@@ -687,7 +685,7 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
                               {p.pName || p.merchName}
                             </h4>
                             <p className="text-indigo-600 font-black text-xs mt-1">
-                              ${p.price.toLocaleString()}
+                              {formatCurrency(p.price)}
                             </p>
                           </div>
                           <div className="flex items-center gap-4 bg-white p-2 rounded-2xl shadow-inner border border-gray-100">
@@ -778,8 +776,8 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
                       <div className="bg-indigo-50/50 border border-indigo-100 p-6 rounded-3xl flex items-start gap-4">
                         <Info className="w-5 h-5 text-indigo-400 mt-1" />
                         <p className="text-[11px] font-bold text-indigo-700 leading-relaxed">
-                          Nhập số điện thoại để tra cứu khách hàng đã có tài khoản. Thao tác này
-                          không tự tạo tài khoản mới.
+                          Khách lẻ có thể tiếp tục thanh toán. Nhập số điện thoại nếu khách có tài
+                          khoản thành viên.
                         </p>
                       </div>
                     )}
@@ -959,7 +957,7 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
                                 </p>
                               </div>
                               <span className="text-xs font-black">
-                                ${((selectedShowtime?.rPrice || 0) + seat.sPrice).toLocaleString()}
+                                {formatCurrency((selectedShowtime?.rPrice || 0) + seat.sPrice)}
                               </span>
                             </div>
                           ))}
@@ -982,7 +980,7 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
                                   </p>
                                 </div>
                                 <span className="text-xs font-black">
-                                  ${(item.product.price * item.quantity).toLocaleString()}
+                                  {formatCurrency(item.product.price * item.quantity)}
                                 </span>
                               </div>
                             ))}
@@ -998,12 +996,12 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
                             <div className="flex justify-between items-center text-xs text-white/50">
                               <span>Giá gốc</span>
                               <span className="line-through">
-                                ${initialData.originalTotal.toLocaleString()}
+                                {formatCurrency(initialData.originalTotal)}
                               </span>
                             </div>
                             <div className="flex justify-between items-center text-xs text-rose-400">
                               <span>Giảm giá</span>
-                              <span>-${initialData.discountAmount.toLocaleString()}</span>
+                              <span>−{formatCurrency(initialData.discountAmount)}</span>
                             </div>
                           </>
                         )}
@@ -1012,7 +1010,7 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
                             Tổng thanh toán
                           </span>
                           <span className="text-4xl font-black text-indigo-400 tracking-tighter">
-                            ${calculateTotalDisplay().toLocaleString()}
+                            {formatCurrency(calculateTotalDisplay())}
                           </span>
                         </div>
                       </div>
@@ -1027,7 +1025,7 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
                           ) : (
                             <Save className="w-5 h-5" />
                           )}
-                          {!selectedCustomer ? 'Vui lòng chọn khách hàng' : 'Hoàn tất & In vé'}
+                          {isSubmitting ? 'Đang tạo đơn…' : 'Tạo đơn hàng'}
                         </button>
                       )}
 

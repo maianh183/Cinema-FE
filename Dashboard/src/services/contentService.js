@@ -14,7 +14,7 @@ export function resourceService(resource) {
       }
       if (data?.items && Number.isFinite(Number(data.total)))
         return { items: data.items, total: Number(data.total) };
-      throw new Error('API trả về danh sách không đúng hợp đồng.');
+      throw new Error('Chưa thể tải danh sách hợp lệ.');
     },
     save: async (data, id) =>
       (await (id ? api.put(url + '/' + encodeURIComponent(id), data) : api.post(url, data))).data,

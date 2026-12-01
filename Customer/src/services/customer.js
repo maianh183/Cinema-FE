@@ -164,7 +164,8 @@ export const authService = {
   register: async (body) =>
     acceptProfile(
       await request('POST', '/auth/register', {
-        ...profileRequest(body, { mock: USE_MOCK }),
+        ...pick(profileRequest(body), 'cName phoneNumber sex'),
+        ...(USE_MOCK && Object.hasOwn(body, 'dob') ? { birthday: body.dob ?? '' } : {}),
         ...pick(body, 'email password'),
       }),
     ),

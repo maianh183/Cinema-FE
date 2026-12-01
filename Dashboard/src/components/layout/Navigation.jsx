@@ -96,9 +96,7 @@ export default function Navigation() {
             );
           })}
         </nav>
-        <div className="p-5 border-t text-xs text-gray-400">
-          {expanded ? 'CineFlow · TailAdmin Free' : 'CF'}
-        </div>
+        <div className="p-5 border-t text-xs text-gray-400">{expanded ? 'CineFlow' : 'CF'}</div>
       </aside>
       {isMobileOpen && (
         <button

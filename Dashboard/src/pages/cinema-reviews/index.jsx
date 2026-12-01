@@ -41,7 +41,7 @@ export default function CinemaReviews() {
       .then(([result, bs, rs]) => {
         if (!current) return;
         if (result.items.some((r) => !inBranchScope(user, r.branchId)))
-          throw new Error('API trả dữ liệu ngoài phạm vi được cấp quyền.');
+          throw new Error('Hệ thống trả dữ liệu ngoài phạm vi được cấp quyền.');
         setRows(result.items);
         setTotal(result.total);
         setBranches(bs.filter((b) => inBranchScope(user, b.branchId)));

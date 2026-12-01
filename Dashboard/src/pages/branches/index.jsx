@@ -115,7 +115,7 @@ export default function BranchesPage() {
       <div className="flex items-end justify-between mb-10 pt-8">
         <div>
           <span className="text-[11px] font-bold text-indigo-500 uppercase tracking-[2px] mb-1 block">
-            Network
+            Hệ thống rạp
           </span>
           <h1 className="text-2xl font-semibold">Chi nhánh</h1>
           <p className="text-gray-500 font-medium mt-1">

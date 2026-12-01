@@ -39,6 +39,9 @@ export default function ReportsAnalyticsPage() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [query, setQuery] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const [showDate, setShowDate] = useState('');
+  const [room, setRoom] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [data, setData] = useState({
@@ -155,9 +158,14 @@ export default function ReportsAnalyticsPage() {
     ];
   }, [data]);
   const pagination = usePagination(
-    data.occupancy.filter((o) => o.movieName.toLowerCase().includes(query.toLowerCase())),
+    data.occupancy.filter(
+      (o) =>
+        o.movieName.toLowerCase().includes(query.toLowerCase()) &&
+        (!showDate || o.day === showDate) &&
+        (!room || String(o.roomId) === room),
+    ),
     10,
-    query,
+    `${query}-${showDate}-${room}`,
   );
   const COLORS = ['#6366f1', '#8b5cf6', '#ec4899', '#f43f5e', '#f59e0b', '#10b981'];
   if (isLoading) {
@@ -177,7 +185,7 @@ export default function ReportsAnalyticsPage() {
       <div className="flex items-end justify-between mb-10 shrink-0">
         <div>
           <span className="text-[11px] font-bold text-indigo-500 uppercase tracking-[2.2px] mb-1 block">
-            Analytics Dashboard
+            Thống kê tổng quan
           </span>
           <h1 className="text-2xl font-semibold">Báo cáo</h1>
           <div className="flex items-center gap-3 mt-2">
@@ -270,7 +278,7 @@ export default function ReportsAnalyticsPage() {
           >
             <div className="flex items-center justify-between w-full">
               <div
-                className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-${stat.color}-50 text-${stat.color}-600 shadow-inner group-hover:scale-110 transition-transform`}
+                className={`w-12 h-12 rounded-2xl flex items-center justify-center ${{ indigo: 'bg-indigo-50 text-indigo-600', emerald: 'bg-emerald-50 text-emerald-600', purple: 'bg-purple-50 text-purple-600', rose: 'bg-rose-50 text-rose-600' }[stat.color]} shadow-inner group-hover:scale-110 transition-transform`}
               >
                 {stat.icon}
               </div>
@@ -365,7 +373,7 @@ export default function ReportsAnalyticsPage() {
         {/* Top Phim theo doanh thu */}
         <div className="col-span-12 lg:col-span-4 bg-white p-8 rounded-[32px] shadow-sm border border-gray-100 flex flex-col h-[450px]">
           <h3 className="text-xl font-black text-gray-800 mb-6 tracking-tight uppercase">
-            Top phim doanh thu
+            Phim có doanh thu cao nhất
           </h3>
           <div className="flex-1 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -414,11 +422,52 @@ export default function ReportsAnalyticsPage() {
               Thống kê hiệu suất theo từng suất chiếu
             </p>
           </div>
-          <button className="flex items-center gap-2 text-indigo-600 font-black text-[10px] uppercase tracking-widest bg-indigo-50 px-4 py-2 rounded-xl">
+          <button
+            aria-expanded={showFilters}
+            aria-controls="showtime-filters"
+            onClick={() => setShowFilters(!showFilters)}
+            className="flex items-center gap-2 text-indigo-600 font-black text-[10px] uppercase tracking-widest bg-indigo-50 px-4 py-2 rounded-xl"
+          >
             <Filter className="w-3 h-3" /> Lọc suất chiếu
           </button>
         </div>
+        {showFilters && (
+          <div id="showtime-filters" className="p-6 flex flex-wrap gap-4">
+            <label className="field">
+              Ngày chiếu
+              <input type="date" value={showDate} onChange={(e) => setShowDate(e.target.value)} />
+            </label>
+            <label className="field">
+              Phòng chiếu
+              <select value={room} onChange={(e) => setRoom(e.target.value)}>
+                <option value="">Tất cả phòng</option>
+                {[...new Set(data.occupancy.map((o) => o.roomId))]
+                  .sort((a, b) => a - b)
+                  .map((id) => (
+                    <option key={id} value={id}>
+                      Phòng {id}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <button
+              className="btn-secondary"
+              onClick={() => {
+                setRoom('');
+                setShowDate('');
+                setQuery('');
+              }}
+            >
+              Xóa bộ lọc
+            </button>
+          </div>
+        )}
         <div className="overflow-x-auto">
+          {!pagination.items.length && (
+            <p role="status" className="p-6">
+              Không có suất chiếu phù hợp.
+            </p>
+          )}
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-gray-50/50">
@@ -457,7 +506,7 @@ export default function ReportsAnalyticsPage() {
                   </td>
                   <td className="px-8 py-5 text-center">
                     <span className="px-3 py-1 rounded-full bg-gray-100 text-[10px] font-black text-gray-600 uppercase">
-                      Room {occ.roomId}
+                      Phòng {occ.roomId}
                     </span>
                   </td>
                   <td className="px-8 py-5 text-center">

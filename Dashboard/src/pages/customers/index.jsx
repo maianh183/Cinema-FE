@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import CustomerAvatar from '@/components/CustomerAvatar';
 import { toast } from 'sonner';
 import { customerService } from '@/services/customerService';
 import api from '@/services/api';
@@ -123,7 +124,12 @@ export default function Customers() {
               <tbody>
                 {pagination.items.map((row) => (
                   <tr key={row.cUserId} className="border-t">
-                    <td className="p-4 font-medium">{row.cName}</td>
+                    <td className="p-4 font-medium">
+                      <div className="flex items-center gap-3">
+                        <CustomerAvatar customer={row} />
+                        {row.cName}
+                      </div>
+                    </td>
                     <td className="p-4">{row.membershipTier}</td>
                     <td className="p-4">{row.isActive ? 'Hoạt động' : 'Đã khóa'}</td>
                     <td className="p-4">
@@ -173,6 +179,7 @@ export default function Customers() {
         title="Hồ sơ khách hàng"
         description="Thông tin tài khoản khách hàng. Các thao tác quản trị phụ thuộc quyền được cấp."
       >
+        {selected && <CustomerAvatar customer={selected} />}
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {selected &&
             [

@@ -6,7 +6,7 @@ import { inBranchScope } from '@/utils/schedule';
 export function reportDto(data, user) {
   const report = contentReport(data);
   if (report.targetType === 'CINEMA_REVIEW' && !inBranchScope(user, report.target?.branchId))
-    throw new Error('API trả báo cáo ngoài phạm vi được cấp quyền.');
+    throw new Error('Hệ thống trả báo cáo ngoài phạm vi được cấp quyền.');
   return report;
 }
 export const commentReportService = {
@@ -28,7 +28,9 @@ export const commentReportService = {
       result.status !== 'RESOLVED' ||
       result.resolutionAction !== action
     )
-      throw new Error('API chưa xác nhận kết quả xử lý báo cáo. Hãy tải lại trước khi thử tiếp.');
+      throw new Error(
+        'Hệ thống chưa xác nhận kết quả xử lý báo cáo. Hãy tải lại trước khi thử tiếp.',
+      );
     return result;
   },
 };

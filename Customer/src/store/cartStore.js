@@ -5,6 +5,15 @@ export const useCartStore = create(
   persist(
     (set, get) => ({
       items: [],
+      ownerId: null,
+      bindOwner: (ownerId) => {
+        if (get().ownerId && get().ownerId !== ownerId) {
+          set({ items: [] });
+          useBookingStore.getState().clear();
+        }
+        useBookingStore.getState().bindOwner(ownerId);
+        set({ ownerId });
+      },
       add: (product, quantity = 1) => {
         if (!Number.isInteger(quantity) || quantity < 1)
           throw Error('Số lượng phải là số nguyên dương.');
@@ -36,16 +45,27 @@ export const useCartStore = create(
     }),
     {
       name: 'cms-customer-cart-v1',
-      partialize: (state) => ({ items: state.items }),
+      version: 2,
+      migrate: () => ({ items: [], ownerId: null }),
+      partialize: (state) => ({ items: state.items, ownerId: state.ownerId }),
     },
   ),
 );
 export const useBookingStore = create(
   persist(
-    (set) => ({
+    (set, get) => ({
       reservation: null,
-      setReservation: (reservation) => set({ reservation }),
-      clear: () => set({ reservation: null }),
+      draft: null,
+      ownerId: null,
+      bindOwner: (ownerId) => {
+        if (get().ownerId !== ownerId) set({ reservation: null, draft: null });
+        set({ ownerId });
+      },
+      setDraft: (timeId, seats) =>
+        set({ draft: { timeId, seats: seats.map(({ sRow, sColumn }) => ({ sRow, sColumn })) } }),
+      setReservation: (reservation) =>
+        set({ reservation, draft: { timeId: reservation.timeId, seats: reservation.seats } }),
+      clear: () => set({ reservation: null, draft: null }),
     }),
     {
       name: 'cms-booking-v1',

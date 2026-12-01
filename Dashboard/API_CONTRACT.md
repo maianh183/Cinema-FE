@@ -48,7 +48,7 @@ Phiên CUSTOMER không được truy cập Dashboard. Backend xác định `bran
 | **Đồ ăn/uống** | `GET/POST /food-drinks`; `GET/PUT/DELETE /food-drinks/:id` | `productId,pName,pType,price,quantity,imgUrl,startDate,endDate,description`. |
 | **Hàng lưu niệm** | `GET/POST /merchandise`; `GET/PUT/DELETE /merchandise/:id` | `productId,merchName,price,availNum,imgUrl,startDate,endDate,description`. |
 | **Voucher** | `GET/POST /coupons`; `PATCH/DELETE /coupons/:couponId` | `couponId,startDate,endDate,saleOff,releaseNum,availNum,minOrderTotal,maxDiscount`. |
-| **Khách hàng** | `GET /customers`; `GET /customers/:cUserId`; `GET /customers/phone?phone=`; `PATCH /customers/:cUserId/activate`, `/deactivate`; `DELETE /customers/:cUserId` | `cUserId,cName,email,phoneNumber,sex,isActive` và thông tin được phép xem. |
+| **Khách hàng** | `GET /customers`; `GET /customers/:cUserId`; `GET /customers/phone?phone=`; `PATCH /customers/:cUserId/activate`, `/deactivate`; `DELETE /customers/:cUserId` | `cUserId,cName,email,phoneNumber,sex,birthday,avatarUrl,isActive` và thông tin được phép xem. |
 | **Nhân viên** | `GET/POST /employees`; `GET/PUT/DELETE /employees/:eUserId`; `GET /employees/branch/:branchId`; `PATCH /employees/:eUserId/activate`, `/deactivate` | `eUserId,eName,email,phoneNumber,sex,userType,branchId,salary,avatarUrl,permissions[]`; `ePassword` chỉ lúc tạo mới. |
 | **Đơn hàng/POS** | `GET/POST /orders`; `GET/PUT/DELETE /orders/:orderId` | `orderId,source,createdByEmployeeId,branchId,customerId?,paymentMethod,couponId?,tickets[],addons[],orderStatus,total`. |
 | **Thống kê** | `GET /statistics/overview`, `/statistics/revenue/daily`, `/statistics/revenue/movie`, `/statistics/revenue/branch`, `/statistics/occupancy` | Query `startDate,endDate,branchId` theo báo cáo; overview có `totalMovies,totalEmployees,totalShowtimes,totalOrders`. |
@@ -63,7 +63,7 @@ Phiên CUSTOMER không được truy cập Dashboard. Backend xác định `bran
 
 ### 3.1. Quản lý tài khoản khách hàng
 
-**Trạng thái:** Frontend đã tích hợp; workspace không có backend PHP để xác nhận hai endpoint dưới đây đã được triển khai. Đây là hợp đồng cần backend bổ sung, không phải xác nhận khả năng API hiện tại. Không cấp permission tương ứng trong môi trường thật trước khi backend sẵn sàng. Mock Mode chỉ mô phỏng, không gửi email hoặc tạo token.
+**Trạng thái:** Đã đối chiếu mã nguồn `CustomerController.php` trong repository Backend được cung cấp ngày 01/12/2026: hai endpoint dưới đây đã có triển khai và kiểm tra quyền riêng. Mock Mode chỉ mô phỏng, không gửi email hoặc tạo token. Việc gửi thư thật phụ thuộc cấu hình triển khai Backend.
 
 | Method | Endpoint | Permission và request / response |
 |---|---|---|
@@ -71,7 +71,7 @@ Phiên CUSTOMER không được truy cập Dashboard. Backend xác định `bran
 | POST | `/customers/:cUserId/password-reset` | ADMIN có `customers:reset-password`; `{}` → `{success:true,data:{requested:true}}` sau khi máy chủ tiếp nhận hợp lệ. |
 
 - Hai permission mới phải xuất hiện tường minh trong danh sách do server cấp; frontend không suy ra từ role ADMIN, `*`, `customers:*` hoặc `customers:update`. `customers:read`, `customers:update`, `customers:delete` giữ ý nghĩa cũ. UI và service kiểm tra quyền; backend bắt buộc kiểm tra lại từ phiên, không tin body/header tự khai.
-- Hồ sơ chỉ nhận ba trường trên: `cName` sau trim dài 1–100, `phoneNumber` 8–15 chữ số và tùy chọn dấu `+`, `sex=M|F`. Từ chối mọi khóa ngoài allowlist (`email`, ID, role, permissions, password, điểm/hạng, dữ liệu giao dịch...). `birthday` chưa được schema PHP xác nhận nên chỉ đọc nếu có trong response.
+- Hồ sơ chỉ nhận ba trường trên: `cName` sau trim dài 1–100, `phoneNumber` 8–15 chữ số và tùy chọn dấu `+`, `sex=M|F`. Từ chối mọi khóa ngoài allowlist (`email`, ID, role, permissions, password, điểm/hạng, dữ liệu giao dịch...). `birthday` và `avatarUrl` được trả về khi đọc khách hàng; endpoint quản trị hồ sơ này vẫn chỉ cho sửa ba trường trong allowlist. Khách hàng tự cập nhật ngày sinh qua `PUT /customers/me`.
 - Response hồ sơ phải xác nhận đúng `cUserId`, gồm `cName,phoneNumber,sex,email` và các trường hiển thị được phép (`isActive,membershipTier,totalPoints,createdAt,updatedAt,birthday`). Không trả password/hash, token hoặc audit nội bộ. Cập nhật đúng bản ghi Customer chung; lần đọc `/auth/me` tiếp theo của Customer phải phản ánh hồ sơ mới, không đổi email, chủ sở hữu hoặc lịch sử đơn/vé/thanh toán.
 - Reset dùng **cùng dịch vụ khôi phục hiện có** với `/auth/forgot-password`, `/auth/reset-password` và trang Customer `/reset-password?token=...`. Backend chọn email đã xác minh từ bản ghi, không lấy email hay mật khẩu từ body. Token ngẫu nhiên dùng một lần, có hạn, lưu hash; tiêu thụ nguyên tử và vô hiệu hóa sau sử dụng. Không tạo hệ thống token thứ hai; không trả token về Dashboard và không đổi mật khẩu khi mới gửi yêu cầu. Chỉ bật `VITE_PASSWORD_RECOVERY=true` ở Customer sau khi luồng này hoạt động.
 - Backend cần rate limiting theo người thao tác/tài khoản đích/IP, `429` kèm `Retry-After`, audit actor/target/action/time/result không chứa bí mật, kiểm tra trạng thái khóa/email xác minh (`409` nếu không đủ điều kiện) và xác nhận hàng đợi gửi thư đã tiếp nhận trước `requested:true`. Client chặn request đồng thời và chờ tối thiểu 60 giây giữa các lần gửi, tôn trọng `Retry-After`; đây không thay thế giới hạn phía server.

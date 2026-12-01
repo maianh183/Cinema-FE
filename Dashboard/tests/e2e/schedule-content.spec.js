@@ -37,9 +37,13 @@ test('staff creates a counter order then confirms payment and refreshes totals',
   await page.getByRole('button', { name: 'Tiếp theo', exact: true }).click();
   await page.getByPlaceholder('Nhập SĐT để kiểm tra thành viên...').fill('0901000000');
   await page.getByRole('button', { name: 'Kiểm tra', exact: true }).click();
-  await expect(page.getByText('Khách hàng Demo 1', { exact: true })).toBeVisible();
+  await expect(
+    page.locator('.fixed').filter({
+      has: page.getByRole('heading', { name: 'Bán hàng POS', exact: true }),
+    }).getByText('Khách hàng Demo 1', { exact: true }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Tiếp tục thanh toán', exact: true }).click();
-  await page.getByRole('button', { name: 'Hoàn tất & In vé', exact: true }).click();
+  await page.getByRole('button', { name: 'Tạo đơn hàng', exact: true }).click();
   await expect(total).toHaveText('17');
   await expect(pending).toHaveText(String(before + 1));
   await page.getByPlaceholder('Tìm theo ID hoặc tên khách...').fill('148');
@@ -95,7 +99,7 @@ test('staff calendar read-only, navigation and empty state retain calendar contr
   await expect(
     page.getByRole('dialog').getByRole('button', { name: /Chỉnh sửa|Hủy phân công/ }),
   ).toHaveCount(0);
-  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Đóng', exact: true }).click();
   await expect(page.getByLabel('Nhân viên', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Thêm lịch làm việc' })).toHaveCount(0);
   await page.getByLabel('Ngày đang xem').fill('2026-12-31');
@@ -189,7 +193,7 @@ test('reviews and type-specific reports stay separate after seed expansion', asy
   await page.getByRole('button', { name: 'Chi tiết', exact: true }).first().click();
   await expect(page.getByRole('dialog')).toContainText('Phòng: —');
   await expect(page.getByRole('dialog')).not.toContainText('Điểm phim');
-  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Đóng', exact: true }).click();
   await nav(page, 'Báo cáo bình luận và đánh giá');
   await page.getByLabel('Đối tượng bị báo cáo').selectOption('CINEMA_REVIEW');
   await expect(page.locator('tbody')).not.toContainText('Điểm phim');
