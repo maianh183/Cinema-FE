@@ -4,7 +4,8 @@ import { useAuthStore } from '@/stores/authStore';
 import { can } from '@/utils/permissions';
 import { siteSections, safeHttps, validContentImage } from '@/utils/siteContent';
 import { siteContentService } from '@/services/siteContentService';
-import { USE_MOCK } from '@/services/api';
+import { API_BASE_URL, USE_MOCK } from '@/services/api';
+import { mediaUrl } from '@/utils/media';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import FileUpload from '@/components/FileUpload';
 import { LoadingState, ErrorState } from '@/components/ui/Feedback';
@@ -20,7 +21,8 @@ export default function WebsiteContentPage() {
   const [busy, setBusy] = useState(false),
     [uploading, setUploading] = useState(false),
     [error, setError] = useState(''),
-    [errors, setErrors] = useState({});
+    [errors, setErrors] = useState({}),
+    [failedImages, setFailedImages] = useState({});
   useEffect(() => {
     let live = true;
     setLoading(true);
@@ -43,7 +45,7 @@ export default function WebsiteContentPage() {
   const dirty = !!saved && JSON.stringify(draft) !== JSON.stringify(saved[section]);
   async function save() {
     if (busy) throw new Error('Vui lòng chờ lưu hoàn tất.');
-    if (uploading) throw new Error('Vui lòng chờ upload ảnh hoàn tất.');
+    if (uploading) throw new Error('Vui lòng chờ tải ảnh lên hoàn tất.');
     if (!editable) throw new Error('Không có quyền chỉnh sửa nội dung website.');
     setBusy(true);
     setError('');
@@ -65,7 +67,7 @@ export default function WebsiteContentPage() {
     dirty: dirty || uploading,
     onSave: save,
     onDiscard: () => {
-      if (uploading) throw new Error('Vui lòng chờ upload hoàn tất.');
+      if (uploading) throw new Error('Vui lòng chờ tải ảnh lên hoàn tất.');
       setDraft(saved[section]);
       setError('');
       setErrors({});
@@ -84,6 +86,7 @@ export default function WebsiteContentPage() {
   function change(key, value) {
     setDraft((prev) => ({ ...prev, [key]: value }));
     setErrors((prev) => ({ ...prev, [key]: null }));
+    setFailedImages((prev) => ({ ...prev, [section + ':' + key]: false }));
   }
   return (
     <section className="space-y-5">
@@ -152,17 +155,25 @@ export default function WebsiteContentPage() {
                                 onUploadSuccess={(url) => change(key, url)}
                                 onUploadingChange={setUploading}
                               />
-                            ) : draft[key] && validContentImage(draft[key], USE_MOCK) ? (
+                            ) : draft[key] &&
+                              validContentImage(draft[key], USE_MOCK) &&
+                              !failedImages[section + ':' + key] ? (
                               <img
                                 className="h-40 max-w-full object-contain"
-                                src={draft[key]}
+                                src={mediaUrl(draft[key], USE_MOCK ? '/' : API_BASE_URL)}
                                 alt={label}
+                                onError={() =>
+                                  setFailedImages((prev) => ({
+                                    ...prev,
+                                    [section + ':' + key]: true,
+                                  }))
+                                }
                               />
                             ) : (
                               <p className="text-sm text-gray-500">Chưa có ảnh.</p>
                             )}
                             <p className="text-xs text-gray-500">
-                              Chọn ảnh qua upload hiện hữu, không nhập URL ảnh bên ngoài.
+                              Chọn ảnh từ công cụ tải lên hiện có, không nhập URL ảnh bên ngoài.
                             </p>
                           </>
                         ) : (
@@ -212,7 +223,7 @@ export default function WebsiteContentPage() {
                   )}
                   <span className="text-sm text-gray-500">
                     {uploading
-                      ? 'Đang upload ảnh…'
+                      ? 'Đang tải ảnh lên…'
                       : dirty
                         ? 'Có thay đổi chưa lưu'
                         : 'Không có thay đổi chưa lưu'}
@@ -228,11 +239,19 @@ export default function WebsiteContentPage() {
                   <div key={key} className="break-words">
                     <h3 className="text-sm font-medium text-gray-500">{label}</h3>
                     {type === 'image' ? (
-                      draft[key] && validContentImage(draft[key], USE_MOCK) ? (
+                      draft[key] &&
+                      validContentImage(draft[key], USE_MOCK) &&
+                      !failedImages['preview:' + section + ':' + key] ? (
                         <img
                           className="mt-2 max-h-60 max-w-full object-contain"
-                          src={draft[key]}
+                          src={mediaUrl(draft[key], USE_MOCK ? '/' : API_BASE_URL)}
                           alt={label}
+                          onError={() =>
+                            setFailedImages((prev) => ({
+                              ...prev,
+                              ['preview:' + section + ':' + key]: true,
+                            }))
+                          }
                         />
                       ) : (
                         <p>Chưa có ảnh.</p>

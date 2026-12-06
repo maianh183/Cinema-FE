@@ -1,7 +1,8 @@
 import { Ticket } from 'lucide-react';
 import React, { useState } from 'react';
-import { Modal } from '../../../components/shared/UI.jsx';
-export default function MovieHeroSection({ movie }) {
+import { Modal, SafeImage } from '../../../components/shared/UI.jsx';
+import { formatDate } from '../../../lib/business.js';
+export default function MovieHeroSection({ movie, hasShowtimes = true }) {
   const [showTrailer, setShowTrailer] = useState(false);
   const getEmbedUrl = (url) => {
     try {
@@ -18,10 +19,11 @@ export default function MovieHeroSection({ movie }) {
   return (
     <section className="movie-hero">
       <div className="movie-hero-art">
-        <img
+        <SafeImage
           alt={movie.mName}
           className="hero-backdrop"
-          src={movie.posterUrl || '/placeholder-movie.svg'}
+          src={movie.posterUrl}
+          fallback="/placeholder-movie.svg"
         />
         <div className="hero-wash" />
       </div>
@@ -30,10 +32,11 @@ export default function MovieHeroSection({ movie }) {
         <div className="movie-hero-grid">
           <div className="movie-hero-poster">
             <div className="poster-frame">
-              <img
+              <SafeImage
                 alt={movie.mName}
                 className="w-full h-full object-cover"
-                src={movie.posterUrl || '/placeholder-movie.svg'}
+                src={movie.posterUrl}
+                fallback="/placeholder-movie.svg"
               />
             </div>
           </div>
@@ -44,13 +47,11 @@ export default function MovieHeroSection({ movie }) {
                 {movie.genres?.slice(0, 2).map((g, idx) => (
                   <React.Fragment key={idx}>
                     <span>{g.genre || g}</span>
-                    {idx === 0 && movie.genres.length > 1 && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-surface-container-highest"></span>
-                    )}
+                    {idx === 0 && movie.genres.length > 1 && <span aria-hidden="true">·</span>}
                   </React.Fragment>
                 ))}
-                <span className="w-1.5 h-1.5 rounded-full bg-surface-container-highest"></span>
-                <span>{movie.runTime} Phút</span>
+                {movie.genres?.length > 0 && <span aria-hidden="true">·</span>}
+                <span>{movie.runTime} phút</span>
                 <span className="age-badge">{movie.ageRating}</span>
               </div>
               <h1 className="hero-title">{movie.mName}</h1>
@@ -59,19 +60,20 @@ export default function MovieHeroSection({ movie }) {
             <div className="movie-facts">
               <div className="space-y-1">
                 <p className="fact-label">Khởi chiếu</p>
-                <p className="fact-value">{movie.releaseDate}</p>
+                <p className="fact-value">{formatDate(movie.releaseDate)}</p>
               </div>
               <div className="space-y-1">
                 <p className="fact-label">Diễn viên</p>
                 <p className="fact-value">
-                  {movie.actors?.map((a) => a.fullName || a).join(', ') || 'Đang cập nhật...'}
+                  {movie.actors?.map((a) => a.fullName || a).join(', ') || 'Đang cập nhật'}
                 </p>
               </div>
               <div className="space-y-1">
                 <p className="fact-label">Phiên bản</p>
                 <p className="fact-value">
-                  {movie.isDub ? 'Lồng tiếng' : ''} {movie.isSub && movie.isDub ? '|' : ''}{' '}
-                  {movie.isSub ? 'Phụ đề' : ''}
+                  {[movie.isDub && 'Lồng tiếng', movie.isSub && 'Phụ đề']
+                    .filter(Boolean)
+                    .join(' | ') || 'Đang cập nhật'}
                 </p>
               </div>
             </div>
@@ -81,10 +83,17 @@ export default function MovieHeroSection({ movie }) {
             </div>
 
             <div className="flex flex-wrap items-center gap-4 pt-4">
-              <a href="#booking" className="btn">
-                <Ticket size={20} aria-hidden="true" />
-                Mua Vé
-              </a>
+              {hasShowtimes ? (
+                <a href="#booking" className="btn">
+                  <Ticket size={20} aria-hidden="true" />
+                  Mua Vé
+                </a>
+              ) : (
+                <button type="button" className="btn" disabled>
+                  <Ticket size={20} aria-hidden="true" />
+                  Chưa có suất chiếu
+                </button>
+              )}
               {getEmbedUrl(movie.trailerUrl) && (
                 <button onClick={() => setShowTrailer(true)} className="btn secondary">
                   Trailer

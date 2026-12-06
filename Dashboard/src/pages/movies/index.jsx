@@ -17,6 +17,9 @@ import {
 import { toast } from 'sonner';
 import MovieFormModal from '@/components/MovieFormModal';
 import { movieService } from '@/services/movieService';
+import { mediaUrl } from '@/utils/media';
+import { formatDateVN } from '@/utils/calendar';
+import { API_BASE_URL, USE_MOCK } from '@/services/api';
 import {
   Dialog,
   DialogContent,
@@ -35,6 +38,12 @@ export default function MoviesPage() {
   const [openMenuId, setOpenMenuId] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [failedPosters, setFailedPosters] = useState({});
+  const statusLabels = {
+    'Now Showing': 'Đang chiếu',
+    'Coming Soon': 'Sắp chiếu',
+    Ended: 'Đã kết thúc',
+  };
   const getStatus = (m) => {
     const today = new Date().toISOString().split('T')[0];
     if (m.releaseDate && m.releaseDate > today) return 'Coming Soon';
@@ -161,7 +170,7 @@ export default function MoviesPage() {
         </DialogContent>
       </Dialog>
 
-      <div className="flex items-end justify-between mb-10">
+      <div className="flex flex-wrap gap-4 items-end justify-between mb-10">
         <div>
           <span className="text-[11px] font-bold text-indigo-500 uppercase tracking-[2px] mb-1 block">
             Danh mục
@@ -224,35 +233,43 @@ export default function MoviesPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5 gap-8">
-          {pagination.items.map((movie, i) => (
-            <div
-              key={movie.movieId || i}
-              className="bg-white rounded-[32px] shadow-sm border border-gray-100 overflow-hidden hover:shadow-2xl transition-all group relative flex flex-col"
-            >
-              <div className="aspect-[2/3] w-full overflow-hidden relative bg-gray-50 shrink-0">
-                {movie.posterUrl ? (
-                  <img
-                    src={movie.posterUrl}
-                    alt={movie.mName}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-gray-300 text-[10px] font-black px-4 text-center uppercase tracking-tighter">
-                    Chưa có ảnh phim
-                  </div>
-                )}
+          {pagination.items.map((movie, i) => {
+            const posterSrc = mediaUrl(movie.posterUrl, USE_MOCK ? '/' : API_BASE_URL);
+            const showPoster = posterSrc && !failedPosters[movie.movieId];
+            return (
+              <div
+                key={movie.movieId || i}
+                className="bg-white rounded-[32px] shadow-sm border border-gray-100 overflow-hidden hover:shadow-2xl transition-all group relative flex flex-col"
+              >
+                <div className="aspect-[2/3] w-full overflow-hidden relative bg-gray-50 shrink-0">
+                  {showPoster ? (
+                    <img
+                      src={posterSrc}
+                      alt={movie.mName}
+                      onError={() =>
+                        setFailedPosters((prev) => ({ ...prev, [movie.movieId]: true }))
+                      }
+                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-gray-300 text-[10px] font-black px-4 text-center uppercase tracking-tighter">
+                      Chưa có ảnh phim
+                    </div>
+                  )}
 
-                <div
-                  className={`absolute top-4 right-4 transition-opacity z-20 ${openMenuId === movie.movieId ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
-                >
-                  <button
-                    onClick={() =>
-                      setOpenMenuId(openMenuId === movie.movieId ? null : movie.movieId)
-                    }
-                    className="p-2.5 bg-white/90 backdrop-blur-md rounded-xl text-gray-700 hover:text-indigo-600 shadow-xl transition-all border border-transparent hover:border-indigo-100"
+                  <div
+                    className={`absolute top-4 right-4 transition-opacity z-20 ${openMenuId === movie.movieId ? 'opacity-100' : 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100'}`}
                   >
-                    <MoreVertical className="w-5 h-5" />
-                  </button>
+                    <button
+                      type="button"
+                      aria-label="Tùy chọn phim"
+                      onClick={() =>
+                        setOpenMenuId(openMenuId === movie.movieId ? null : movie.movieId)
+                      }
+                      className="p-2.5 bg-white/90 backdrop-blur-md rounded-xl text-gray-700 hover:text-indigo-600 shadow-xl transition-all border border-transparent hover:border-indigo-100"
+                    >
+                      <MoreVertical className="w-5 h-5" />
+                    </button>
 
                   {openMenuId === movie.movieId && (
                     <div className="absolute right-0 mt-3 w-40 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden animate-in fade-in zoom-in-95 origin-top-right z-50">
@@ -292,9 +309,9 @@ export default function MoviesPage() {
 
                 <div className="mt-auto flex items-center justify-between gap-3">
                   <span
-                    className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider ${getStatusColor(getStatus(movie))}`}
+                    className={`inline-flex items-center whitespace-nowrap px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider ${getStatusColor(getStatus(movie))}`}
                   >
-                    {getStatus(movie)}
+                    {statusLabels[getStatus(movie)] || getStatus(movie)}
                   </span>
                   <div className="flex items-center gap-1.5 text-[11px] font-black text-gray-400 uppercase">
                     <Clock className="w-4 h-4" />
@@ -305,16 +322,17 @@ export default function MoviesPage() {
                 {movie.releaseDate && (
                   <div className="mt-5 pt-5 border-t border-gray-100">
                     <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                      Khởi chiếu: <span className="text-gray-700 ml-1">{movie.releaseDate}</span>
+                      Khởi chiếu: <span className="text-gray-700 ml-1">{formatDateVN(movie.releaseDate)}</span>
                     </p>
                   </div>
                 )}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
-      <Pagination {...pagination} />
+      {!isLoading && filteredMovies.length > 0 && <Pagination {...pagination} />}
     </div>
   );
 }

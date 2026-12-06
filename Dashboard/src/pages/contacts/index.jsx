@@ -113,7 +113,7 @@ export default function ContactsPage() {
         </div>
       )}
       <div className="flex flex-wrap gap-3">
-        <label className="field flex-1 min-w-0">
+        <label className="field flex-1 min-w-48">
           Tìm liên hệ
           <input
             className="form-control"
@@ -293,7 +293,7 @@ export default function ContactsPage() {
         title="Xóa liên hệ"
         description={
           'Xóa liên hệ #' +
-          pending?.id +
+          (pending?.id ?? '') +
           '? Thao tác này không gửi email và có thể không khôi phục được.'
         }
         confirmText="Xóa liên hệ"

@@ -25,6 +25,8 @@ import { toast } from 'sonner';
 import { productService } from '@/services/productService';
 import ProductFormModal from '@/components/ProductFormModal';
 import { ConfirmModal } from '@/components/ui/confirm-modal';
+import { mediaUrl } from '@/utils/media';
+import { API_BASE_URL, USE_MOCK } from '@/services/api';
 export default function ProductsPage() {
   const now = useBusinessClock();
   const [products, setProducts] = useState([]);
@@ -35,6 +37,7 @@ export default function ProductsPage() {
   const [loadError, setLoadError] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [productToEdit, setProductToEdit] = useState(null);
+  const [failedImages, setFailedImages] = useState({});
   // State cho Confirm Delete
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState(null);
@@ -135,7 +138,7 @@ export default function ProductsPage() {
   return (
     <div className="w-full max-w-[1600px] mx-auto min-h-screen pb-20 px-4">
       {/* Header Section */}
-      <div className="flex items-end justify-between mb-10">
+      <div className="flex flex-wrap gap-4 items-end justify-between mb-10">
         <div>
           <span className="text-[11px] font-bold text-indigo-500 uppercase tracking-[2px] mb-1 block">
             Kho hàng
@@ -145,23 +148,25 @@ export default function ProductsPage() {
             Quản lý kho hàng từ bắp nước đến các vật phẩm sưu tầm.
           </p>
         </div>
-        <PermissionButton
-          permission="products:create"
-          onClick={() => {
-            setProductToEdit(null);
-            setIsModalOpen(true);
-          }}
-          className="bg-[#4a4bd7] hover:bg-indigo-700 text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-indigo-100 transition-all flex items-center gap-2 uppercase text-xs"
-        >
-          <Plus className="w-5 h-5" /> Thêm sản phẩm
-        </PermissionButton>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/products/categories" className="btn-secondary">
+            Quản lý danh mục sản phẩm
+          </Link>
+          <PermissionButton
+            permission="products:create"
+            onClick={() => {
+              setProductToEdit(null);
+              setIsModalOpen(true);
+            }}
+            className="bg-[#4a4bd7] hover:bg-indigo-700 text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-indigo-100 transition-all flex items-center gap-2 uppercase text-xs"
+          >
+            <Plus className="w-5 h-5" /> Thêm sản phẩm
+          </PermissionButton>
+        </div>
       </div>
 
-      <Link to="/products/categories" className="btn-secondary mb-4">
-        Quản lý danh mục sản phẩm
-      </Link>
       {/* Overview Cards */}
-      <div className="grid grid-cols-2 gap-6 mb-10">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-10">
         <div className="bg-white p-6 rounded-[32px] shadow-sm border border-gray-100 transition-transform hover:scale-[1.02]">
           <div className="flex justify-between items-start mb-4">
             <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 shadow-inner">
@@ -204,7 +209,7 @@ export default function ProductsPage() {
       {/* Management Section */}
       <div className="bg-white rounded-[32px] shadow-sm border border-gray-100 overflow-hidden">
         {/* Tabs */}
-        <div className="flex border-b border-gray-100 px-6 pt-4 bg-gray-50/30">
+        <div className="flex overflow-x-auto border-b border-gray-100 px-6 pt-4 bg-gray-50/30">
           <button
             onClick={() => setActiveTab('Food')}
             className={`px-8 py-5 text-xs font-black uppercase tracking-widest transition-all border-b-2 flex items-center gap-2 ${activeTab === 'Food' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-400'}`}
@@ -221,7 +226,7 @@ export default function ProductsPage() {
         </div>
 
         {/* Controls */}
-        <div className="p-8 flex items-center justify-between gap-4">
+        <div className="p-8 flex flex-wrap items-center justify-between gap-4">
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input
@@ -263,29 +268,36 @@ export default function ProductsPage() {
             </thead>
             <tbody className="divide-y divide-gray-50">
               {filteredProducts.length > 0 ? (
-                pagination.items.map((p, i) => (
-                  <tr
-                    key={p.productId || i}
-                    className="hover:bg-indigo-50/20 transition-colors group cursor-pointer"
-                  >
-                    <td className="px-8 py-5">
-                      <span className="font-mono font-black text-indigo-600 text-xs bg-indigo-50 px-3 py-1 rounded-lg">
-                        #{p.productId}
-                      </span>
-                    </td>
-                    <td className="px-8 py-5">
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-gray-50 rounded-2xl overflow-hidden flex items-center justify-center border border-gray-100 shadow-inner">
-                          {p.imgUrl ? (
-                            <img
-                              src={p.imgUrl}
-                              alt={getName(p)}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <Package className="w-6 h-6 text-gray-300" />
-                          )}
-                        </div>
+                pagination.items.map((p, i) => {
+                  const imageKey = `${p.itemType || getType(p)}:${p.productId}`;
+                  const imgSrc = mediaUrl(p.imgUrl, USE_MOCK ? '/' : API_BASE_URL);
+                  const showImg = imgSrc && !failedImages[imageKey];
+                  return (
+                    <tr
+                      key={p.productId || i}
+                      className="hover:bg-indigo-50/20 transition-colors group"
+                    >
+                      <td className="px-8 py-5">
+                        <span className="inline-block whitespace-nowrap font-mono font-black text-indigo-600 text-xs bg-indigo-50 px-3 py-1 rounded-lg">
+                          #{p.productId}
+                        </span>
+                      </td>
+                      <td className="px-8 py-5">
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 shrink-0 bg-gray-50 rounded-2xl overflow-hidden flex items-center justify-center border border-gray-100 shadow-inner">
+                            {showImg ? (
+                              <img
+                                src={imgSrc}
+                                alt={getName(p)}
+                                onError={() =>
+                                  setFailedImages((prev) => ({ ...prev, [imageKey]: true }))
+                                }
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <Package className="w-6 h-6 text-gray-300" />
+                            )}
+                          </div>
                         <div>
                           <p className="text-sm font-black text-gray-800 leading-tight uppercase tracking-tighter">
                             {getName(p)}
@@ -297,11 +309,11 @@ export default function ProductsPage() {
                       </div>
                     </td>
                     <td className="px-8 py-5">
-                      <span className="text-[10px] font-black text-gray-500 bg-gray-100 px-3 py-1 rounded-lg uppercase">
+                      <span className="inline-flex items-center whitespace-nowrap text-[10px] font-black text-gray-500 bg-gray-100 px-3 py-1 rounded-lg uppercase">
                         {isMerch(p) ? 'Quà lưu niệm' : 'Bắp nước'}
                       </span>
                     </td>
-                    <td className="px-8 py-5 text-sm font-black text-gray-800">
+                    <td className="px-8 py-5 text-sm font-black text-gray-800 whitespace-nowrap">
                       {Number(p.price).toLocaleString('vi-VN')} ₫
                     </td>
                     <td className="px-8 py-5">
@@ -311,7 +323,7 @@ export default function ProductsPage() {
                     </td>
                     <td className="px-8 py-5">
                       <div
-                        className={`flex items-center gap-1.5 font-black text-[10px] uppercase px-3 py-1 rounded-full w-fit ${getStatusStyle(getStatus(p))}`}
+                        className={`inline-flex items-center whitespace-nowrap gap-1.5 font-black text-[10px] uppercase px-3 py-1 rounded-full w-fit ${getStatusStyle(getStatus(p))}`}
                       >
                         <div
                           className={`w-1.5 h-1.5 rounded-full ${getStatus(p) === 'ACTIVE' ? 'bg-emerald-500' : getStatus(p) === 'PREACTIVE' ? 'bg-amber-500' : 'bg-rose-500'}`}
@@ -335,6 +347,7 @@ export default function ProductsPage() {
                         </PermissionButton>
                         <PermissionButton
                           permission="products:delete"
+                          aria-label={'Xóa ' + getName(p)}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleDelete(p);
@@ -346,7 +359,8 @@ export default function ProductsPage() {
                       </div>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               ) : (
                 <tr>
                   <td
@@ -362,11 +376,11 @@ export default function ProductsPage() {
         </div>
 
         {/* Pagination */}
-        <div className="p-8 bg-gray-50/50 flex items-center justify-between border-t border-gray-100">
+        <div className="p-6 sm:p-8 bg-gray-50/50 flex flex-wrap gap-4 items-center justify-between border-t border-gray-100">
           <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
             Hiển thị {filteredProducts.length} trên tổng số {products.length} sản phẩm
           </p>
-          <div className="flex gap-2"></div>
+          <Pagination {...pagination} />
         </div>
       </div>
 
@@ -383,7 +397,6 @@ export default function ProductsPage() {
         title="Xác nhận xóa"
         description={`Bạn có chắc chắn muốn xóa sản phẩm "${productToDelete ? getName(productToDelete) : ''}"? Hành động này không thể hoàn tác.`}
       />
-      <Pagination {...pagination} />
     </div>
   );
 }

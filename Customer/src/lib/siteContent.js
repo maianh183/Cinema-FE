@@ -52,7 +52,8 @@ export const defaultSiteContent = {
   pricing: {
     title: 'Bảng giá',
     introduction: 'Giá cơ bản theo phòng.',
-    disclaimer: 'Phụ thu từng ghế hiển thị khi chọn suất; tổng tiền được xác nhận ở checkout.',
+    disclaimer:
+      'Phụ thu từng ghế hiển thị khi chọn suất; tổng tiền được xác nhận ở bước thanh toán.',
   },
   contact: {
     title: 'Liên hệ',

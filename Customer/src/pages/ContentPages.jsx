@@ -12,9 +12,11 @@ import {
   Pagination,
   Feedback,
   Metadata,
+  SafeImage,
   useResource,
   useMutation,
 } from '../components/shared/UI.jsx';
+const lower = (s) => String(s ?? '').toLocaleLowerCase('vi');
 export function AboutPage() {
   const {
     content: { about },
@@ -52,11 +54,16 @@ export function ServicesPage() {
   return (
     <Page title={services.title} description={services.introduction}>
       <Metadata title={services.title} description={services.introduction} />
-      <Field label="Tìm loại phòng" value={q} onChange={(e) => setQ(e.target.value)} />
+      <Field
+        label="Tìm loại phòng"
+        placeholder="Ví dụ: 2D, IMAX…"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
       <State resource={resource}>
         <div className="card-grid">
           {[...new Set(resource.data?.rooms.map((r) => r.rType) || [])]
-            .filter((t) => t.toLowerCase().includes(q.toLowerCase()))
+            .filter((t) => lower(t).includes(lower(q)))
             .map((type) => (
               <article className="panel" key={type}>
                 <p className="eyebrow">Trải nghiệm điện ảnh</p>
@@ -68,7 +75,7 @@ export function ServicesPage() {
               </article>
             ))}
         </div>
-        {!resource.data?.rooms.some((r) => r.rType.toLowerCase().includes(q.toLowerCase())) && (
+        {!resource.data?.rooms.some((r) => lower(r.rType).includes(lower(q))) && (
           <Empty>Chưa có loại phòng phù hợp.</Empty>
         )}
         <div className="panel">
@@ -106,7 +113,10 @@ export function PricingPage() {
             <tbody>
               {resource.data?.rooms.map((r) => (
                 <tr key={`${r.branchId}-${r.roomId}`}>
-                  <td>{resource.data.branches.find((b) => b.branchId === r.branchId)?.bName}</td>
+                  <td>
+                    {resource.data.branches.find((b) => b.branchId === r.branchId)?.bName ||
+                      `Chi nhánh #${r.branchId}`}
+                  </td>
                   <td>{r.roomId}</td>
                   <td>{r.rType}</td>
                   <td>{money(r.basePrice)}</td>
@@ -187,13 +197,18 @@ export function FaqPage() {
     .filter(
       (r) =>
         r.status === 'PUBLISHED' &&
-        (r.question + ' ' + r.answer).toLowerCase().includes(q.toLowerCase()),
+        lower(`${r.question ?? ''} ${r.answer ?? ''}`).includes(lower(q)),
     )
     .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
   return (
     <Page title="Câu hỏi thường gặp">
       <Metadata title="Hỏi đáp" />
-      <Field label="Tìm câu hỏi" value={q} onChange={(e) => setQ(e.target.value)} />
+      <Field
+        label="Tìm câu hỏi"
+        placeholder="Nhập từ khóa câu hỏi…"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
       <State resource={resource}>
         {rows.map((r) => (
           <details className="panel" key={r.id}>
@@ -211,7 +226,14 @@ function NewsCards({ rows }) {
     <div className="card-grid">
       {rows.map((n) => (
         <Link to={'/news/' + n.slug} className="panel news-card" key={n.id}>
-          {n.imageUrl && <img src={n.imageUrl} alt={n.title} loading="lazy" />}
+          {n.imageUrl && (
+            <SafeImage
+              src={n.imageUrl}
+              fallback="/placeholder-site.svg"
+              alt={n.title}
+              loading="lazy"
+            />
+          )}
           <p className="eyebrow">{n.category}</p>
           <h2>{n.title}</h2>
           <p className="muted">{n.metaDescription}</p>
@@ -230,7 +252,7 @@ export function NewsPage() {
     rows = all
       .filter(
         (n) =>
-          (n.title + ' ' + n.content + ' ' + n.tags).toLowerCase().includes(q.toLowerCase()) &&
+          lower(`${n.title ?? ''} ${n.content ?? ''} ${n.tags ?? ''}`).includes(lower(q)) &&
           (!category || n.category === category),
       )
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -240,6 +262,7 @@ export function NewsPage() {
       <div className="filters">
         <Field
           label="Tìm tin tức"
+          placeholder="Tìm tiêu đề, từ khóa…"
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
@@ -284,19 +307,30 @@ export function NewsDetailPage() {
               description={article.metaDescription}
             />
             <article className="panel prose">
-              {article.imageUrl && <img src={article.imageUrl} alt={article.title} />}
+              {article.imageUrl && (
+                <SafeImage
+                  src={article.imageUrl}
+                  fallback="/placeholder-site.svg"
+                  alt={article.title}
+                />
+              )}
               <p className="muted">
                 {article.category} · {dateTime(article.createdAt)}
               </p>
               <div className="plain-text">{article.content}</div>
               <p className="muted">{article.tags}</p>
             </article>
-            <h2>Bài viết liên quan</h2>
-            <NewsCards
-              rows={all
+            {(() => {
+              const related = all
                 .filter((n) => n.id !== article.id && n.category === article.category)
-                .slice(0, 3)}
-            />
+                .slice(0, 3);
+              return related.length > 0 ? (
+                <>
+                  <h2>Bài viết liên quan</h2>
+                  <NewsCards rows={related} />
+                </>
+              ) : null;
+            })()}
           </>
         ) : (
           <Empty>Bài viết không tồn tại hoặc chưa được công khai.</Empty>
@@ -307,6 +341,10 @@ export function NewsDetailPage() {
 }
 export function LatestNews() {
   const resource = useResource(catalogService.news);
+  const rows = (resource.data || [])
+    .filter((n) => n.status === 'PUBLISHED')
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 3);
   return (
     <section className="section-pad">
       <div className="section-heading">
@@ -314,12 +352,7 @@ export function LatestNews() {
         <Link to="/news">Xem tất cả →</Link>
       </div>
       <State resource={resource}>
-        <NewsCards
-          rows={(resource.data || [])
-            .filter((n) => n.status === 'PUBLISHED')
-            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-            .slice(0, 3)}
-        />
+        {rows.length ? <NewsCards rows={rows} /> : <Empty>Chưa có tin tức mới.</Empty>}
       </State>
     </section>
   );

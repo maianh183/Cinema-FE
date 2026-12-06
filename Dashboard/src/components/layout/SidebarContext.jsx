@@ -8,49 +8,41 @@ export const useSidebar = () => {
     }
     return context;
 };
-export const SidebarProvider = ({ children, }) => {
-    const [isExpanded, setIsExpanded] = useState(true);
-    const [isMobileOpen, setIsMobileOpen] = useState(false);
-    const [isMobile, setIsMobile] = useState(false);
-    const [isHovered, setIsHovered] = useState(false);
-    const [activeItem, setActiveItem] = useState(null);
-    const [openSubmenu, setOpenSubmenu] = useState(null);
-    useEffect(() => {
-        const handleResize = () => {
-            const mobile = window.innerWidth < 1280; // Mobile behavior up to xl breakpoint (1280px)
-            setIsMobile(mobile);
-            if (!mobile) {
-                setIsMobileOpen(false);
-            }
-        };
-        handleResize();
-        window.addEventListener('resize', handleResize);
-        return () => {
-            window.removeEventListener('resize', handleResize);
-        };
-    }, []);
-    const toggleSidebar = () => {
-        setIsExpanded((prev) => !prev);
+export const SidebarProvider = ({ children }) => {
+  const [isExpanded, setIsExpanded] = useState(true);
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth < 1280; // Mobile behavior up to xl breakpoint (1280px)
+      setIsMobile(mobile);
+      if (!mobile) {
+        setIsMobileOpen(false);
+      }
     };
-    const toggleMobileSidebar = () => {
-        setIsMobileOpen((prev) => !prev);
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
     };
-    const toggleSubmenu = (item) => {
-        setOpenSubmenu((prev) => (prev === item ? null : item));
-    };
-    return (<SidebarContext.Provider value={{
-            isExpanded: isMobile ? false : isExpanded,
-            isMobileOpen,
-            isHovered,
-            activeItem,
-            openSubmenu,
-            toggleSidebar,
-            toggleMobileSidebar,
-            setIsHovered,
-            setActiveItem,
-            toggleSubmenu,
-            setIsMobileOpen,
-        }}>
-            {children}
-        </SidebarContext.Provider>);
+  }, []);
+  const toggleSidebar = () => {
+    setIsExpanded((prev) => !prev);
+  };
+  const toggleMobileSidebar = () => {
+    setIsMobileOpen((prev) => !prev);
+  };
+  return (
+    <SidebarContext.Provider
+      value={{
+        isExpanded: isMobile ? false : isExpanded,
+        isMobileOpen,
+        toggleSidebar,
+        toggleMobileSidebar,
+        setIsMobileOpen,
+      }}
+    >
+      {children}
+    </SidebarContext.Provider>
+  );
 };

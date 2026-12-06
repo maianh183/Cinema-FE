@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { catalogService } from '../services/customer.js';
 import {
   todayVN,
+  formatDate,
   money,
   productName,
   productKey,
@@ -21,6 +22,7 @@ import {
   Field,
   Feedback,
   Metadata,
+  SafeImage,
   useResource,
   useMutation,
 } from '../components/shared/UI.jsx';
@@ -32,11 +34,28 @@ const lower = (s) => String(s ?? '').toLocaleLowerCase('vi');
 export function MoviesPage() {
   const [params, setParams] = useSearchParams(),
     resource = useResource(catalogService.movies),
-    q = params.get('q') || '',
+    urlQ = params.get('q') || '',
+    [q, setQ] = useState(urlQ),
+    syncedQ = useRef(urlQ),
     [status, setStatus] = useState('NOW_SHOWING'),
     [genre, setGenre] = useState(''),
     [sort, setSort] = useState('name'),
     [page, setPage] = useState(1);
+  useEffect(() => {
+    if (urlQ !== syncedQ.current) {
+      syncedQ.current = urlQ;
+      setQ(urlQ);
+      setPage(1);
+    }
+  }, [urlQ]);
+  useEffect(() => {
+    if (q === urlQ) return;
+    const timer = setTimeout(() => {
+      syncedQ.current = q;
+      setParams(q ? { q } : {}, { replace: true });
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [q, urlQ, setParams]);
   const all = resource.data || [],
     today = todayVN(),
     rows = all
@@ -59,9 +78,10 @@ export function MoviesPage() {
       <div className="filters">
         <Field
           label="Tìm theo tên phim"
+          placeholder="Nhập tên phim…"
           value={q}
           onChange={(e) => {
-            setParams({ q: e.target.value });
+            setQ(e.target.value);
             setPage(1);
           }}
         />
@@ -92,7 +112,13 @@ export function MoviesPage() {
           </select>
         </Field>
         <Field label="Sắp xếp">
-          <select value={sort} onChange={(e) => setSort(e.target.value)}>
+          <select
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value);
+              setPage(1);
+            }}
+          >
             <option value="name">Tên A–Z</option>
             <option value="date">Mới nhất</option>
           </select>
@@ -110,7 +136,7 @@ export function MoviesPage() {
     </Page>
   );
 }
-export function Showtimes({ movieId, branchId }) {
+export function Showtimes({ movieId, branchId, onAvailability }) {
   const resource = useResource(
       () =>
         catalogService.showtimes({
@@ -125,6 +151,9 @@ export function Showtimes({ movieId, branchId }) {
     dates = [...new Set(all.map((s) => s.day))].sort(),
     selected = date || dates[0],
     rows = all.filter((s) => s.day === selected && (!branch || s.branchId === Number(branch)));
+  useEffect(() => {
+    if (!resource.loading && !resource.error) onAvailability?.(all.length > 0);
+  }, [resource.loading, resource.error, all.length, onAvailability]);
   return (
     <section id="booking" className="section-pad">
       <h2>Lịch chiếu</h2>
@@ -132,8 +161,11 @@ export function Showtimes({ movieId, branchId }) {
         <div className="filters">
           <Field label="Ngày chiếu">
             <select value={selected || ''} onChange={(e) => setDate(e.target.value)}>
+              {!dates.length && <option value="">Chưa có lịch chiếu</option>}
               {dates.map((d) => (
-                <option key={d}>{d}</option>
+                <option key={d} value={d}>
+                  {formatDate(d)}
+                </option>
               ))}
             </select>
           </Field>
@@ -161,7 +193,7 @@ export function Showtimes({ movieId, branchId }) {
               <p>
                 {s.branchName} · Phòng {s.roomId} · {s.formatName}
               </p>
-              <strong>{s.startTime.slice(0, 5)}</strong>
+              <strong>{s.startTime?.slice(0, 5) || '—'}</strong>
               <p>{money(s.rPrice)} + phụ thu ghế</p>
             </Link>
           ))}
@@ -173,14 +205,22 @@ export function Showtimes({ movieId, branchId }) {
 }
 export function MoviePage() {
   const { slug } = useParams(),
-    resource = useResource(() => catalogService.movie(slug), slug);
+    resource = useResource(() => catalogService.movie(slug), slug),
+    [hasShowtimes, setHasShowtimes] = useState(true);
+  useEffect(() => {
+    setHasShowtimes(true);
+  }, [slug]);
   return (
     <State resource={resource}>
       {resource.data && (
         <>
           <Metadata title={resource.data.mName} description={resource.data.descript} />
-          <MovieHeroSection key={slug} movie={resource.data} />
-          <Showtimes key={`times-${slug}`} movieId={resource.data.movieId} />
+          <MovieHeroSection key={slug} movie={resource.data} hasShowtimes={hasShowtimes} />
+          <Showtimes
+            key={`times-${slug}`}
+            movieId={resource.data.movieId}
+            onAvailability={setHasShowtimes}
+          />
           <MovieReviewSection key={resource.data.movieId} movieId={resource.data.movieId} />
         </>
       )}
@@ -198,24 +238,33 @@ export function CinemasPage() {
   return (
     <Page title="Hệ thống rạp">
       <Metadata title="Hệ thống rạp" />
-      <Field label="Tìm cơ sở" value={q} onChange={(e) => setQ(e.target.value)} />
+      <Field
+        label="Tìm cơ sở"
+        placeholder="Tìm theo tên rạp hoặc địa chỉ…"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
       <State resource={resource}>
-        <div className="cinema-layout">
-          <nav aria-label="Chọn chi nhánh" className="branch-list">
-            {rows.map((b) => (
-              <button
-                className={branch?.branchId === b.branchId ? 'branch active' : 'branch'}
-                key={b.branchId}
-                onClick={() => setSelected(b.branchId)}
-                aria-pressed={branch?.branchId === b.branchId}
-              >
-                <strong>{b.bName}</strong>
-                <span>{b.bAddress}</span>
-              </button>
-            ))}
-          </nav>
-          {branch ? <CinemaDetails key={branch.branchId} branch={branch} /> : <Empty />}
-        </div>
+        {!rows.length ? (
+          <Empty />
+        ) : (
+          <div className="cinema-layout">
+            <nav aria-label="Chọn chi nhánh" className="branch-list">
+              {rows.map((b) => (
+                <button
+                  className={branch?.branchId === b.branchId ? 'branch active' : 'branch'}
+                  key={b.branchId}
+                  onClick={() => setSelected(b.branchId)}
+                  aria-pressed={branch?.branchId === b.branchId}
+                >
+                  <strong>{b.bName}</strong>
+                  <span>{b.bAddress}</span>
+                </button>
+              ))}
+            </nav>
+            <CinemaDetails key={branch.branchId} branch={branch} />
+          </div>
+        )}
       </State>
     </Page>
   );
@@ -277,7 +326,7 @@ export function ProductsPage() {
     <Page title="Sản phẩm" description="Đồ ăn, thức uống và quà lưu niệm cho buổi xem phim.">
       <Metadata title="Sản phẩm" />
       <div className="shopping-links">
-        <Link className="text-button" to="/cart">
+        <Link className="btn secondary" to="/cart">
           Xem giỏ hàng
         </Link>
         {reservation && (
@@ -289,6 +338,7 @@ export function ProductsPage() {
       <div className="filters">
         <Field
           label="Tìm sản phẩm"
+          placeholder="Nhập tên sản phẩm…"
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
@@ -317,8 +367,9 @@ export function ProductsPage() {
               key={productKey(p)}
               to={`/products/${p.productId}?type=${p.itemType}`}
             >
-              <img
-                src={p.imgUrl || '/placeholder-product.svg'}
+              <SafeImage
+                src={p.imgUrl}
+                fallback="/placeholder-product.svg"
                 alt={productName(p)}
                 loading="lazy"
               />
@@ -358,9 +409,10 @@ export function ProductPage() {
           <>
             <Metadata title={productName(product)} description={product.description} />
             <div className="detail-grid">
-              <img
+              <SafeImage
                 className="product-image"
-                src={product.imgUrl || '/placeholder-product.svg'}
+                src={product.imgUrl}
+                fallback="/placeholder-product.svg"
                 alt={productName(product)}
               />
               <div className="panel">
@@ -369,8 +421,12 @@ export function ProductPage() {
                 <p className="status-badge" data-status={productStatus(product)}>
                   {productLabels[productStatus(product)]}
                 </p>
+                {productStatus(product) === 'ACTIVE' && (
+                  <p className="muted">Còn {stock(product)} sản phẩm</p>
+                )}
                 <p className="muted">
-                  Thời gian kinh doanh: {product.startDate || '—'} – {product.endDate || '—'}
+                  Thời gian kinh doanh: {formatDate(product.startDate)} –{' '}
+                  {formatDate(product.endDate)}
                 </p>
                 <Field
                   label="Số lượng"
@@ -378,37 +434,49 @@ export function ProductPage() {
                   min="1"
                   max={stock(product)}
                   value={quantity}
-                  onChange={(e) => setQuantity(Number(e.target.value))}
+                  onChange={(e) => setQuantity(e.target.value)}
+                  onBlur={() => {
+                    const max = Math.max(1, stock(product) || 1);
+                    const next = Number(quantity);
+                    if (!Number.isInteger(next) || next < 1) setQuantity(1);
+                    else if (next > max) setQuantity(max);
+                  }}
                 />
                 <Feedback action={action} />
-                <button
-                  className="btn"
-                  disabled={action.busy || productStatus(product) !== 'ACTIVE'}
-                  onClick={() =>
-                    action.run(async (notify) => {
-                      if (Date.now() - lastAdd.current < 700) {
+                <div className="flex flex-wrap items-center gap-3 mt-2">
+                  <button
+                    className="btn"
+                    disabled={action.busy || productStatus(product) !== 'ACTIVE'}
+                    onClick={() =>
+                      action.run(async (notify) => {
+                        if (Date.now() - lastAdd.current < 700) {
+                          notify('Đã thêm vào giỏ hàng.');
+                          return;
+                        }
+                        const qty = Number(quantity);
+                        if (!Number.isInteger(qty) || qty < 1) {
+                          throw Error('Vui lòng nhập số lượng hợp lệ.');
+                        }
+                        add(product, qty);
+                        lastAdd.current = Date.now();
                         notify('Đã thêm vào giỏ hàng.');
-                        return;
-                      }
-                      add(product, quantity);
-                      lastAdd.current = Date.now();
-                      notify('Đã thêm vào giỏ hàng.');
-                    })
-                  }
-                >
-                  Thêm vào giỏ
-                </button>
-                <Link className="text-button" to="/cart">
-                  Xem giỏ hàng
-                </Link>
-                <Link className="text-button" to="/products">
-                  Tiếp tục mua sắm
-                </Link>
-                {reservation && (
-                  <Link className="btn secondary" to="/checkout">
-                    Quay lại thanh toán
+                      })
+                    }
+                  >
+                    Thêm vào giỏ
+                  </button>
+                  <Link className="btn secondary" to="/cart">
+                    Xem giỏ hàng
                   </Link>
-                )}
+                  <Link className="btn secondary" to="/products">
+                    Tiếp tục mua sắm
+                  </Link>
+                  {reservation && (
+                    <Link className="btn secondary" to="/checkout">
+                      Quay lại thanh toán
+                    </Link>
+                  )}
+                </div>
               </div>
             </div>
           </>
@@ -431,9 +499,10 @@ export function CartItems({ products }) {
       {rows.map((i) => (
         <article className="cart-row panel" key={productKey(i)}>
           {i.product && (
-            <img
+            <SafeImage
               className="cart-thumbnail"
-              src={i.product.imgUrl || '/placeholder-product.svg'}
+              src={i.product.imgUrl}
+              fallback="/placeholder-product.svg"
               alt={productName(i.product)}
             />
           )}
@@ -526,7 +595,7 @@ export function PromotionsPage() {
                   : 'Không giới hạn mức giảm'}
               </p>
               <p>
-                Hiệu lực: {c.startDate} – {c.endDate}
+                Hiệu lực: {formatDate(c.startDate)} – {formatDate(c.endDate)}
               </p>
               <p>Còn {c.availNum} lượt</p>
               <Link to="/movies" className="text-button">

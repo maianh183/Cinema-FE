@@ -45,14 +45,14 @@ export default function Login() {
             <br />
             Kết nối vận hành.
           </h1>
-          <p className="mt-6 text-slate-400 max-w-md">
-            Một nơi để quản lý nội dung, nhân sự và hoạt động kinh doanh của doanh nghiệp.
-          </p>
         </div>
         <p className="text-slate-400 text-sm">Quản lý rạp chiếu phim</p>
       </div>
       <div className="flex items-center justify-center p-6">
         <div className="w-full max-w-md">
+          <div className="flex items-center gap-2.5 text-xl font-bold text-slate-900 mb-6 lg:hidden">
+            <Film className="text-indigo-600" size={24} /> CineFlow
+          </div>
           <LockKeyhole className="text-indigo-600 mb-6" size={36} />
           <h1 className="text-3xl font-semibold">Đăng nhập nhân sự</h1>
           <p className="text-gray-500 mt-3 mb-8">Sử dụng tài khoản do quản trị viên cấp.</p>
@@ -63,7 +63,7 @@ export default function Login() {
           )}
           {USE_MOCK && (
             <div className="notice mb-5">
-              <b>MOCK MODE — dữ liệu mô phỏng</b>
+              <b>Chế độ mô phỏng — dữ liệu thử nghiệm</b>
               <p className="mt-1 text-sm">
                 admin@cinema.test / manager@cinema.test / staff@cinema.test
                 <br />

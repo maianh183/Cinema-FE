@@ -39,10 +39,10 @@ export function ConfirmModal({
         </p>
       )}
       <div className="flex justify-end gap-3">
-        <button className="btn-secondary" disabled={busy} onClick={onClose}>
+        <button type="button" className="btn-secondary" disabled={busy} onClick={onClose}>
           {cancelText}
         </button>
-        <button className="btn-danger" disabled={busy} onClick={confirm}>
+        <button type="button" className="btn-danger" disabled={busy} onClick={confirm}>
           {busy ? 'Đang xử lý…' : confirmText}
         </button>
       </div>

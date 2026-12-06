@@ -121,7 +121,7 @@ export default function ReportsAnalyticsPage() {
     const topMovie =
       data.movie.length > 0
         ? [...data.movie].sort((a, b) => b.revenue - a.revenue)[0].movieName
-        : 'N/A';
+        : '—';
     return [
       {
         title: 'Tổng doanh thu',
@@ -133,7 +133,7 @@ export default function ReportsAnalyticsPage() {
       },
       {
         title: 'Vé đã bán',
-        value: totalTickets.toLocaleString(),
+        value: totalTickets.toLocaleString('vi-VN'),
         trend: '',
         isPositive: true,
         icon: <Ticket className="w-5 h-5" />,
@@ -168,6 +168,10 @@ export default function ReportsAnalyticsPage() {
     `${query}-${showDate}-${room}`,
   );
   const COLORS = ['#6366f1', '#8b5cf6', '#ec4899', '#f43f5e', '#f59e0b', '#10b981'];
+  const formatSafeDate = (value, pattern) => {
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? format(new Date(parsed), pattern) : String(value || '—');
+  };
   if (isLoading) {
     return (
       <div className="flex h-[80vh] flex-col items-center justify-center gap-4">
@@ -182,13 +186,13 @@ export default function ReportsAnalyticsPage() {
   return (
     <div className="w-full max-w-[1600px] mx-auto min-h-screen flex flex-col pb-12 px-4 animate-in fade-in duration-700">
       {/* Header Section */}
-      <div className="flex items-end justify-between mb-10 shrink-0">
+      <div className="flex flex-wrap gap-4 items-end justify-between mb-10 shrink-0">
         <div>
           <span className="text-[11px] font-bold text-indigo-500 uppercase tracking-[2.2px] mb-1 block">
             Thống kê tổng quan
           </span>
           <h1 className="text-2xl font-semibold">Báo cáo</h1>
-          <div className="flex items-center gap-3 mt-2">
+          <div className="flex flex-wrap items-center gap-3 mt-2">
             <p className="text-gray-500 font-medium">
               {isManager ? `Dữ liệu tại chi nhánh của bạn` : 'Dữ liệu báo cáo hệ thống'}
             </p>
@@ -209,8 +213,8 @@ export default function ReportsAnalyticsPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="bg-white border border-gray-100 p-1.5 rounded-2xl flex font-bold text-[11px] shadow-sm">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="bg-white border border-gray-100 p-1.5 rounded-2xl flex flex-wrap font-bold text-[11px] shadow-sm">
             {['30days', 'quarterly', 'custom'].map((range) => (
               <button
                 key={range}
@@ -262,13 +266,6 @@ export default function ReportsAnalyticsPage() {
           )}
         </div>
       )}
-      <input
-        className="form-control mb-4"
-        aria-label="Tìm suất chiếu báo cáo"
-        placeholder="Tìm tên phim trong bảng lấp đầy…"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
         {stats.map((stat, idx) => (
@@ -282,16 +279,18 @@ export default function ReportsAnalyticsPage() {
               >
                 {stat.icon}
               </div>
-              <div
-                className={`flex items-center gap-1 text-[10px] font-black px-2 py-1 rounded-lg ${stat.isPositive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}
-              >
-                {stat.isPositive ? (
-                  <ArrowUpRight className="w-3 h-3" />
-                ) : (
-                  <ArrowDownRight className="w-3 h-3" />
-                )}
-                {stat.trend}
-              </div>
+              {stat.trend && (
+                <div
+                  className={`flex items-center gap-1 text-[10px] font-black px-2 py-1 rounded-lg ${stat.isPositive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}
+                >
+                  {stat.isPositive ? (
+                    <ArrowUpRight className="w-3 h-3" />
+                  ) : (
+                    <ArrowDownRight className="w-3 h-3" />
+                  )}
+                  {stat.trend}
+                </div>
+              )}
             </div>
             <div>
               <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">
@@ -324,49 +323,55 @@ export default function ReportsAnalyticsPage() {
             </div>
           </div>
 
-          <div className="flex-1 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.daily}>
-                <defs>
-                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
-                <XAxis
-                  dataKey="date"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 10, fontWeight: 700, fill: '#9ca3af' }}
-                  tickFormatter={(str) => format(new Date(str), 'dd/MM')}
-                />
-                <YAxis
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 10, fontWeight: 700, fill: '#9ca3af' }}
-                  tickFormatter={(val) => `${(val / 1000000).toFixed(1)}M`}
-                />
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: '16px',
-                    border: 'none',
-                    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
-                    padding: '12px',
-                  }}
-                  labelStyle={{ fontWeight: 800, color: '#1f2937', marginBottom: '4px' }}
-                  formatter={(val) => [formatCurrency(Number(val)), 'Doanh thu']}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="revenue"
-                  stroke="#6366f1"
-                  strokeWidth={4}
-                  fillOpacity={1}
-                  fill="url(#colorRevenue)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+          <div className="flex-1 w-full min-h-0 min-w-0">
+            {data.daily.length > 0 && data.daily.some((d) => Number(d.revenue) > 0) ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={data.daily}>
+                  <defs>
+                    <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
+                  <XAxis
+                    dataKey="date"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 10, fontWeight: 700, fill: '#9ca3af' }}
+                    tickFormatter={(str) => formatSafeDate(str, 'dd/MM')}
+                  />
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 10, fontWeight: 700, fill: '#9ca3af' }}
+                    tickFormatter={(val) => `${(val / 1000000).toFixed(1)}M`}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: '16px',
+                      border: 'none',
+                      boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
+                      padding: '12px',
+                    }}
+                    labelStyle={{ fontWeight: 800, color: '#1f2937', marginBottom: '4px' }}
+                    formatter={(val) => [formatCurrency(Number(val)), 'Doanh thu']}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="revenue"
+                    stroke="#6366f1"
+                    strokeWidth={4}
+                    fillOpacity={1}
+                    fill="url(#colorRevenue)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full flex items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50/50 text-sm text-gray-500">
+                Chưa có dữ liệu doanh thu trong khoảng thời gian này.
+              </div>
+            )}
           </div>
         </div>
 
@@ -375,45 +380,51 @@ export default function ReportsAnalyticsPage() {
           <h3 className="text-xl font-black text-gray-800 mb-6 tracking-tight uppercase">
             Phim có doanh thu cao nhất
           </h3>
-          <div className="flex-1 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={[...data.movie].sort((a, b) => b.revenue - a.revenue)}
-                layout="vertical"
-              >
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f3f4f6" />
-                <XAxis type="number" hide />
-                <YAxis
-                  dataKey="movieName"
-                  type="category"
-                  width={100}
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 9, fontWeight: 800, fill: '#4b5563' }}
-                />
-                <Tooltip
-                  cursor={{ fill: 'transparent' }}
-                  contentStyle={{
-                    borderRadius: '16px',
-                    border: 'none',
-                    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
-                  }}
-                  formatter={(val) => [formatCurrency(Number(val)), 'Doanh thu']}
-                />
-                <Bar dataKey="revenue" radius={[0, 10, 10, 0]}>
-                  {data.movie.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="flex-1 w-full min-h-0 min-w-0">
+            {data.movie.length > 0 && data.movie.some((m) => Number(m.revenue) > 0) ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={[...data.movie].sort((a, b) => b.revenue - a.revenue)}
+                  layout="vertical"
+                >
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f3f4f6" />
+                  <XAxis type="number" hide />
+                  <YAxis
+                    dataKey="movieName"
+                    type="category"
+                    width={100}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 9, fontWeight: 800, fill: '#4b5563' }}
+                  />
+                  <Tooltip
+                    cursor={{ fill: 'transparent' }}
+                    contentStyle={{
+                      borderRadius: '16px',
+                      border: 'none',
+                      boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
+                    }}
+                    formatter={(val) => [formatCurrency(Number(val)), 'Doanh thu']}
+                  />
+                  <Bar dataKey="revenue" radius={[0, 10, 10, 0]}>
+                    {data.movie.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full flex items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50/50 text-sm text-gray-500 text-center px-4">
+                Chưa có phim phát sinh doanh thu.
+              </div>
+            )}
           </div>
         </div>
       </div>
 
       {/* Occupancy Detail Table */}
       <div className="bg-white rounded-[32px] shadow-sm border border-gray-100 overflow-hidden mb-10">
-        <div className="p-8 border-b border-gray-50 flex justify-between items-center">
+        <div className="p-6 sm:p-8 border-b border-gray-50 flex flex-wrap gap-4 justify-between items-center">
           <div>
             <h3 className="text-xl font-black text-gray-800 tracking-tight uppercase">
               Chi tiết tỷ lệ lấp đầy
@@ -422,14 +433,23 @@ export default function ReportsAnalyticsPage() {
               Thống kê hiệu suất theo từng suất chiếu
             </p>
           </div>
-          <button
-            aria-expanded={showFilters}
-            aria-controls="showtime-filters"
-            onClick={() => setShowFilters(!showFilters)}
-            className="flex items-center gap-2 text-indigo-600 font-black text-[10px] uppercase tracking-widest bg-indigo-50 px-4 py-2 rounded-xl"
-          >
-            <Filter className="w-3 h-3" /> Lọc suất chiếu
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <input
+              className="form-control w-full sm:w-64"
+              aria-label="Tìm suất chiếu báo cáo"
+              placeholder="Tìm tên phim trong bảng lấp đầy…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <button
+              aria-expanded={showFilters}
+              aria-controls="showtime-filters"
+              onClick={() => setShowFilters(!showFilters)}
+              className="flex items-center gap-2 text-indigo-600 font-black text-[10px] uppercase tracking-widest bg-indigo-50 px-4 py-2 rounded-xl"
+            >
+              <Filter className="w-3 h-3" /> Lọc suất chiếu
+            </button>
+          </div>
         </div>
         {showFilters && (
           <div id="showtime-filters" className="p-6 flex flex-wrap gap-4">
@@ -463,79 +483,83 @@ export default function ReportsAnalyticsPage() {
           </div>
         )}
         <div className="overflow-x-auto">
-          {!pagination.items.length && (
-            <p role="status" className="p-6">
+          {!pagination.items.length ? (
+            <p role="status" className="p-6 text-center text-gray-500">
               Không có suất chiếu phù hợp.
             </p>
-          )}
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-gray-50/50">
-                <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                  Phim / Suất chiếu
-                </th>
-                <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                  Ngày
-                </th>
-                <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">
-                  Phòng
-                </th>
-                <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">
-                  Vé đã bán
-                </th>
-                <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">
-                  Tỷ lệ lấp đầy
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
-              {pagination.items.map((occ, idx) => (
-                <tr key={idx} className="hover:bg-gray-50/50 transition-colors">
-                  <td className="px-8 py-5">
-                    <div className="flex flex-col">
-                      <span className="text-sm font-black text-gray-800 uppercase tracking-tighter">
-                        {occ.movieName}
-                      </span>
-                      <span className="text-[10px] font-bold text-indigo-500">{occ.startTime}</span>
-                    </div>
-                  </td>
-                  <td className="px-8 py-5">
-                    <span className="text-xs font-bold text-gray-500">
-                      {format(new Date(occ.day), 'dd/MM/yyyy')}
-                    </span>
-                  </td>
-                  <td className="px-8 py-5 text-center">
-                    <span className="px-3 py-1 rounded-full bg-gray-100 text-[10px] font-black text-gray-600 uppercase">
-                      Phòng {occ.roomId}
-                    </span>
-                  </td>
-                  <td className="px-8 py-5 text-center">
-                    <div className="flex flex-col items-center">
-                      <span className="text-sm font-black text-gray-800">{occ.ticketsSold}</span>
-                      <span className="text-[9px] font-bold text-gray-400">
-                        / {occ.capacity || 'N/A'} ghế
-                      </span>
-                    </div>
-                  </td>
-                  <td className="px-8 py-5">
-                    <div className="flex items-center justify-center gap-3">
-                      <div className="w-24 h-2 bg-gray-100 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${occ.occupancyRate > 70 ? 'bg-emerald-500' : occ.occupancyRate > 30 ? 'bg-indigo-500' : 'bg-amber-500'}`}
-                          style={{ width: `${occ.occupancyRate}%` }}
-                        />
-                      </div>
-                      <span className="text-xs font-black text-gray-700 w-10">
-                        {occ.occupancyRate.toFixed(1)}%
-                      </span>
-                    </div>
-                  </td>
+          ) : (
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-gray-50/50">
+                  <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                    Phim / Suất chiếu
+                  </th>
+                  <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                    Ngày
+                  </th>
+                  <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">
+                    Phòng
+                  </th>
+                  <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">
+                    Vé đã bán
+                  </th>
+                  <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">
+                    Tỷ lệ lấp đầy
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <Pagination {...pagination} />
+              </thead>
+              <tbody className="divide-y divide-gray-50">
+                {pagination.items.map((occ, idx) => {
+                  const rate = Math.min(100, Math.max(0, Number(occ.occupancyRate) || 0));
+                  return (
+                    <tr key={idx} className="hover:bg-gray-50/50 transition-colors">
+                      <td className="px-8 py-5">
+                        <div className="flex flex-col">
+                          <span className="text-sm font-black text-gray-800 uppercase tracking-tighter">
+                            {occ.movieName}
+                          </span>
+                          <span className="text-[10px] font-bold text-indigo-500">{occ.startTime}</span>
+                        </div>
+                      </td>
+                      <td className="px-8 py-5">
+                        <span className="text-xs font-bold text-gray-500">
+                          {formatSafeDate(occ.day, 'dd/MM/yyyy')}
+                        </span>
+                      </td>
+                      <td className="px-8 py-5 text-center">
+                        <span className="inline-flex items-center whitespace-nowrap px-3 py-1 rounded-full bg-gray-100 text-[10px] font-black text-gray-600 uppercase">
+                          Phòng {occ.roomId}
+                        </span>
+                      </td>
+                      <td className="px-8 py-5 text-center">
+                        <div className="flex flex-col items-center">
+                          <span className="text-sm font-black text-gray-800">{occ.ticketsSold}</span>
+                          <span className="text-[9px] font-bold text-gray-400">
+                            / {occ.capacity || '—'} ghế
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-8 py-5">
+                        <div className="flex items-center justify-center gap-3">
+                          <div className="w-24 h-2 bg-gray-100 rounded-full overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${rate > 70 ? 'bg-emerald-500' : rate > 30 ? 'bg-indigo-500' : 'bg-amber-500'}`}
+                              style={{ width: `${rate}%` }}
+                            />
+                          </div>
+                          <span className="text-xs font-black text-gray-700 w-10">
+                            {rate.toFixed(1)}%
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
         </div>
+        {pagination.total > 0 && <Pagination {...pagination} />}
       </div>
     </div>
   );

@@ -62,7 +62,7 @@ export default function CinemaReviews() {
       </p>
       <div className="flex flex-wrap gap-3">
         <input
-          className="form-control flex-1"
+          className="form-control flex-1 min-w-48"
           aria-label="Tìm đánh giá"
           placeholder="Tìm người gửi, nội dung…"
           value={q}
@@ -137,7 +137,9 @@ export default function CinemaReviews() {
                   <tr className="border-t" key={r.reviewId}>
                     <td className="p-4">{r.authorName || r.userId}</td>
                     <td className="p-4">{r.branchName || r.branchId}</td>
-                    <td className="p-4">{r.roomId ?? '—'}</td>
+                    <td className="p-4">
+                      {r.roomId != null && r.roomId !== '' ? 'Phòng ' + r.roomId : '—'}
+                    </td>
                     <td className="p-4 max-w-md">
                       <p className="line-clamp-2">{r.content}</p>
                     </td>
@@ -153,7 +155,9 @@ export default function CinemaReviews() {
             </table>
           </div>
         )}
-        <Pagination page={page} pageSize={10} total={total} onChange={setPage} />
+        {!loading && !error && total > 0 && (
+          <Pagination page={page} pageSize={10} total={total} onChange={setPage} />
+        )}
       </div>
       <FormModal open={!!detail} onClose={() => setDetail(null)} title="Chi tiết đánh giá">
         {detail && (

@@ -171,7 +171,7 @@ export default function Customers() {
             </table>
           </div>
         )}
-        <Pagination {...pagination} />
+        {!loading && !error && pagination.total > 0 && <Pagination {...pagination} />}
       </div>
       <FormModal
         open={!!selected}
@@ -179,7 +179,11 @@ export default function Customers() {
         title="Hồ sơ khách hàng"
         description="Thông tin tài khoản khách hàng. Các thao tác quản trị phụ thuộc quyền được cấp."
       >
-        {selected && <CustomerAvatar customer={selected} />}
+        {selected && (
+          <div className="mb-4">
+            <CustomerAvatar customer={selected} />
+          </div>
+        )}
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {selected &&
             [
@@ -188,8 +192,18 @@ export default function Customers() {
               ['Điện thoại', selected.phoneNumber],
               ['Giới tính', { M: 'Nam', F: 'Nữ' }[selected.sex]],
               ['Mã khách hàng', selected.cUserId],
-              ['Ngày tạo tài khoản', selected.createdAt],
-              ['Ngày sinh', selected.birthday],
+              [
+                'Ngày tạo tài khoản',
+                selected.createdAt && Number.isFinite(Date.parse(selected.createdAt))
+                  ? new Date(selected.createdAt).toLocaleString('vi-VN')
+                  : selected.createdAt,
+              ],
+              [
+                'Ngày sinh',
+                selected.birthday && Number.isFinite(Date.parse(selected.birthday))
+                  ? new Date(selected.birthday).toLocaleDateString('vi-VN')
+                  : selected.birthday,
+              ],
               ['Hạng thành viên', selected.membershipTier],
               [
                 'Điểm tích lũy',

@@ -112,9 +112,9 @@ export default function App() {
               path="*"
               element={
                 <div className="py-20 text-center">
-                  <h1 className="text-4xl mb-4">404</h1>
+                  <h1 className="text-5xl font-semibold mb-4">404</h1>
                   <p>Không tìm thấy trang.</p>
-                  <Link to="/" className="text-indigo-600">
+                  <Link to="/" className="btn-secondary mt-5 inline-flex">
                     Về trang chính
                   </Link>
                 </div>

@@ -41,6 +41,7 @@ export default function MovieFormModal({ isOpen, onClose, onSave, initialData })
         setAllActors(actors);
         setAllFormats(formats);
       } catch (e) {
+        toast.error(e.message || 'Không thể tải danh mục phim.');
       } finally {
         setIsLoadingCatalog(false);
       }
@@ -65,7 +66,7 @@ export default function MovieFormModal({ isOpen, onClose, onSave, initialData })
     } else {
       setFormData({
         title: '',
-        duration: 0,
+        duration: '',
         genreIds: [],
         formatIds: [],
         posterUrl: '',
@@ -104,8 +105,8 @@ export default function MovieFormModal({ isOpen, onClose, onSave, initialData })
         runTime: values.duration,
         isDub: values.isDub,
         isSub: values.isSub,
-        releaseDate: values.releaseDate || new Date().toISOString().split('T')[0],
-        closingDate: values.closingDate || new Date().toISOString().split('T')[0],
+        releaseDate: values.releaseDate,
+        closingDate: values.closingDate,
         ageRating: values.ageRating,
         posterUrl: values.posterUrl,
         trailerUrl: values.trailerUrl,
@@ -122,7 +123,12 @@ export default function MovieFormModal({ isOpen, onClose, onSave, initialData })
     }
   };
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open && !isSaving && !isUploading) onClose();
+      }}
+    >
       <DialogContent
         onEscapeKeyDown={(event) => {
           if (event.target.closest('[data-catalog-open="true"]')) event.preventDefault();
@@ -136,7 +142,7 @@ export default function MovieFormModal({ isOpen, onClose, onSave, initialData })
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-8 mt-6">
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6 mt-4">
           {/* Cột trái: Upload Poster */}
           <div className="space-y-4">
             <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
@@ -147,8 +153,7 @@ export default function MovieFormModal({ isOpen, onClose, onSave, initialData })
               onUploadingChange={setIsUploading}
               initialPreviewUrl={formData.posterUrl}
               onUploadSuccess={(url) => setFormData((prev) => ({ ...prev, posterUrl: url }))}
-              className="aspect-[2/3] rounded-3xl"
-              aspect="none"
+              className="rounded-3xl"
             />
           </div>
 
@@ -206,6 +211,9 @@ export default function MovieFormModal({ isOpen, onClose, onSave, initialData })
                 <span className="text-[10px] font-black text-gray-500 uppercase">Lồng tiếng</span>
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={formData.isDub}
+                  aria-label="Lồng tiếng"
                   onClick={() => setFormData({ ...formData, isDub: !formData.isDub })}
                   className={`w-10 h-5 rounded-full relative transition-all ${formData.isDub ? 'bg-indigo-600' : 'bg-gray-300'}`}
                 >
@@ -218,6 +226,9 @@ export default function MovieFormModal({ isOpen, onClose, onSave, initialData })
                 <span className="text-[10px] font-black text-gray-500 uppercase">Phụ đề</span>
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={formData.isSub}
+                  aria-label="Phụ đề"
                   onClick={() => setFormData({ ...formData, isSub: !formData.isSub })}
                   className={`w-10 h-5 rounded-full relative transition-all ${formData.isSub ? 'bg-indigo-600' : 'bg-gray-300'}`}
                 >
@@ -386,7 +397,7 @@ export default function MovieFormModal({ isOpen, onClose, onSave, initialData })
             </div>
           </div>
 
-          <div className="col-span-2 flex gap-4 pt-4">
+          <div className="md:col-span-2 flex gap-4 pt-4 pb-8 -mb-8 sticky bottom-0 bg-white border-t border-gray-100 z-10">
             <button
               type="button"
               onClick={onClose}
@@ -418,6 +429,7 @@ function CatalogSelector({
   placeholder,
 }) {
   const [query, setQuery] = useState('');
+  const [isOpen, setIsOpen] = useState(false);
   const root = useRef(null);
   const [deleteItem, setDeleteItem] = useState(null);
   useEffect(() => {
@@ -427,7 +439,6 @@ function CatalogSelector({
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
   }, []);
-  const [isOpen, setIsOpen] = useState(false);
   const filtered = items.filter(
     (item) => item.toLowerCase().includes(query.toLowerCase()) && !selectedItems.includes(item),
   );
@@ -471,7 +482,7 @@ function CatalogSelector({
           }}
           onFocus={() => setIsOpen(true)}
           placeholder={placeholder}
-          className="w-full bg-gray-50 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-700 outline-none focus:ring-2 focus:ring-indigo-500"
+          className="w-full bg-gray-50 border-none rounded-xl pl-4 pr-10 py-3 text-sm font-bold text-gray-700 outline-none focus:ring-2 focus:ring-indigo-500"
         />
         <button
           type="button"
@@ -507,7 +518,7 @@ function CatalogSelector({
                     setDeleteItem(item);
                     setIsOpen(false);
                   }}
-                  className="p-1.5 opacity-0 group-hover:opacity-100 hover:bg-rose-50 rounded-lg text-rose-500 transition-all"
+                  className="p-1.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 hover:bg-rose-50 rounded-lg text-rose-500 transition-all"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

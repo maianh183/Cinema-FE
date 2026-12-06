@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { catalogService } from '../../../services/customer.js';
 import { todayVN } from '../../../lib/business.js';
-import { State, Empty, useResource } from '../../../components/shared/UI.jsx';
+import { State, Empty, SafeImage, useResource } from '../../../components/shared/UI.jsx';
 export default function HeroSection() {
   const resource = useResource(catalogService.movies),
     movie = resource.data?.find((m) => m.releaseDate <= todayVN() && m.closingDate >= todayVN());
@@ -10,10 +10,11 @@ export default function HeroSection() {
       {movie ? (
         <section className="home-hero">
           <div className="home-hero-art">
-            <img
+            <SafeImage
               className="hero-backdrop"
               alt={movie.mName}
-              src={movie.posterUrl || '/placeholder-movie.svg'}
+              src={movie.posterUrl}
+              fallback="/placeholder-movie.svg"
             />
             <div className="hero-wash" />
           </div>
@@ -25,7 +26,7 @@ export default function HeroSection() {
               </span>
             </div>
             <h1 className="hero-title">{movie.mName}</h1>
-            <p className="hero-description">{movie.descript}</p>
+            <p className="hero-description">{movie.descript || 'Đang cập nhật mô tả phim...'}</p>
             <div className="flex flex-wrap gap-4">
               <Link className="btn" to={'/movie/' + movie.slug}>
                 Đặt vé ngay →
@@ -37,7 +38,9 @@ export default function HeroSection() {
           </div>
         </section>
       ) : (
-        <Empty>Chưa có phim đang chiếu.</Empty>
+        <div className="section-pad">
+          <Empty>Chưa có phim đang chiếu.</Empty>
+        </div>
       )}
     </State>
   );

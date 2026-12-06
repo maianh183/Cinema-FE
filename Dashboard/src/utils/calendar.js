@@ -7,6 +7,23 @@ export const todayVN = (now = new Date()) =>
     month: '2-digit',
     day: '2-digit',
   }).format(now);
+export function formatDateVN(value) {
+  if (!value) return '—';
+  const str = String(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+    const [y, m, d] = str.split('-');
+    return `${d}/${m}/${y}`;
+  }
+  const ms = Date.parse(str);
+  return Number.isFinite(ms)
+    ? new Date(ms).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
+    : str;
+}
+export function formatTimeShort(value) {
+  if (!value) return '—';
+  const m = String(value).match(/^(\d{2}:\d{2})/);
+  return m ? m[1] : String(value);
+}
 export function dayNumber(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return NaN;
   const time = Date.parse(value + 'T00:00:00Z');

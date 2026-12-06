@@ -7,7 +7,7 @@ export function validateMutation(url, method, data) {
     ['post', 'put', 'patch'].includes(method)
   ) {
     if (method !== 'patch')
-      throw new Error('Hồ sơ khách hàng chỉ được cập nhật qua PATCH profile.');
+      throw new Error('Hồ sơ khách hàng chỉ được cập nhật qua phương thức PATCH.');
     validateCustomerProfile(data);
   }
   if (
@@ -96,7 +96,7 @@ export function validateMutation(url, method, data) {
       !Number.isFinite(businessTime(data.startDate)) ||
       !Number.isFinite(businessTime(data.endDate, true)))
   )
-    fail('Ngày hiệu lực, mức giảm hoặc số lượng coupon không hợp lệ.');
+    fail('Ngày hiệu lực, mức giảm hoặc số lượng mã giảm giá không hợp lệ.');
   if (root === 'employees' && !/\/(activate|deactivate|work-shifts)$/.test(path)) {
     if (
       !nonempty(data.eName) ||

@@ -71,7 +71,7 @@ export default function BranchesPage() {
         ),
       );
     } catch (error) {
-      toast.error('Lỗi khi cập nhật thông tin lên hệ thống.');
+      toast.error(error.message || 'Lỗi khi cập nhật thông tin lên hệ thống.');
     } finally {
       setIsUpdating(false);
     }
@@ -95,7 +95,7 @@ export default function BranchesPage() {
         setSelectedBranch(null);
       }
     } catch (error) {
-      toast.error('Không thể xóa chi nhánh. Vui lòng thử lại.');
+      toast.error(error.message || 'Không thể xóa chi nhánh. Vui lòng thử lại.');
       throw error;
     } finally {
       setIsUpdating(false);
@@ -112,7 +112,7 @@ export default function BranchesPage() {
   return (
     <div className="w-full max-w-[1600px] mx-auto min-h-screen flex flex-col pb-12 px-4 relative">
       {/* Header Section */}
-      <div className="flex items-end justify-between mb-10 pt-8">
+      <div className="flex flex-wrap gap-4 items-end justify-between mb-10 pt-8">
         <div>
           <span className="text-[11px] font-bold text-indigo-500 uppercase tracking-[2px] mb-1 block">
             Hệ thống rạp
@@ -151,16 +151,16 @@ export default function BranchesPage() {
           <option value="false">Tạm đóng</option>
         </select>
       </div>
-      <Pagination {...pagination} />
       <div className="flex flex-col 2xl:flex-row gap-8 items-start">
         {/* Left Side: Table List */}
-        <div className="w-full min-w-0 flex-1 bg-white rounded-[32px] shadow-sm border border-gray-100 overflow-x-auto">
+        <div className="w-full min-w-0 flex-1 bg-white rounded-[32px] shadow-sm border border-gray-100 overflow-hidden">
           <div className="p-6 border-b border-gray-50 bg-gray-50/30">
             <h2 className="text-xl font-black text-gray-800 tracking-tight uppercase">
               Danh sách chi nhánh
             </h2>
           </div>
-          <table className="w-full text-left">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
             <thead className="bg-gray-50/50 border-b border-gray-100">
               <tr className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
                 <th className="px-8 py-4 text-center">Mã CN</th>
@@ -192,12 +192,12 @@ export default function BranchesPage() {
                     </td>
                     <td className="px-8 py-5">
                       <div
-                        className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1.5 ${branch.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'}`}
+                        className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider inline-flex items-center whitespace-nowrap gap-1.5 ${branch.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'}`}
                       >
                         <div
                           className={`w-1.5 h-1.5 rounded-full ${branch.isActive ? 'bg-emerald-500 animate-pulse' : 'bg-gray-400'}`}
                         />
-                        {branch.isActive ? 'Active' : 'Maintenance'}
+                        {branch.isActive ? 'Hoạt động' : 'Tạm đóng'}
                       </div>
                     </td>
                     <td className="px-8 py-5 text-right">
@@ -219,10 +219,12 @@ export default function BranchesPage() {
               )}
             </tbody>
           </table>
+          </div>
+          <Pagination {...pagination} />
         </div>
 
         {/* Right Side: Detail & Edit Form */}
-        <aside className="w-[450px] sticky top-8">
+        <aside className="w-full 2xl:w-[450px] 2xl:sticky 2xl:top-8">
           {selectedBranch ? (
             <div className="bg-white rounded-[32px] shadow-2xl shadow-indigo-100/20 border border-gray-100 p-8">
               <div className="flex items-center gap-4 mb-8 pb-6 border-b border-gray-50">
@@ -272,7 +274,7 @@ export default function BranchesPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">
                       Trạng thái vận hành
@@ -288,8 +290,8 @@ export default function BranchesPage() {
                       }
                       className={`w-full border-none rounded-2xl px-5 py-4 text-sm font-black outline-none transition-all ${selectedBranch.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}
                     >
-                      <option value="true">Đang hoạt động (Active)</option>
-                      <option value="false">Tạm dừng (Maintenance)</option>
+                      <option value="true">Hoạt động</option>
+                      <option value="false">Tạm đóng</option>
                     </select>
                   </div>
                   <div className="space-y-2">
@@ -299,6 +301,7 @@ export default function BranchesPage() {
                     <div className="relative">
                       <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-300" />
                       <input
+                        aria-label="Liên hệ (SĐT)"
                         type="text"
                         required
                         value={selectedBranch.phoneNumbers?.[0] || ''}
@@ -349,6 +352,7 @@ export default function BranchesPage() {
                   <PermissionButton
                     permission="branches:delete"
                     type="button"
+                    aria-label="Xóa chi nhánh"
                     onClick={handleDelete}
                     disabled={isUpdating}
                     className="flex-1 p-4 bg-rose-50 text-rose-600 rounded-2xl hover:bg-rose-100 border border-transparent hover:border-rose-200 transition-all disabled:opacity-50"

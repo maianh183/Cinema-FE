@@ -14,7 +14,9 @@ export default function BranchAddModal({ isOpen, onClose, onSuccess, existingBra
         // Lọc những nhân viên có role là MANAGER
         const filtered = data.filter((emp) => emp.userType.toUpperCase().includes('MANAGER'));
         setManagers(filtered);
-      } catch (err) {}
+      } catch (err) {
+        toast.error(err.message || 'Không thể tải danh sách quản lý.');
+      }
     };
     if (isOpen) {
       fetchManagers();
@@ -32,10 +34,10 @@ export default function BranchAddModal({ isOpen, onClose, onSuccess, existingBra
     setIsAdding(true);
     const formData = new FormData(e.currentTarget);
     const newBranchData = {
-      bName: formData.get('name'),
-      bAddress: formData.get('address'),
+      bName: String(formData.get('name') || '').trim(),
+      bAddress: String(formData.get('address') || '').trim(),
       managerId: formData.get('managerId'),
-      phoneNumbers: [formData.get('phone')],
+      phoneNumbers: [String(formData.get('phone') || '').trim()],
       isActive: true, // Mặc định là true khi tạo mới
     };
     try {
@@ -52,8 +54,13 @@ export default function BranchAddModal({ isOpen, onClose, onSuccess, existingBra
   if (!isOpen) return null;
   return (
     <div className="fixed inset-0 bg-gray-900/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-      <div className="bg-white w-full max-w-[500px] rounded-[32px] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-        <div className="px-8 py-6 border-b flex justify-between items-center bg-gray-50/50">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Thêm chi nhánh mới"
+        className="bg-white w-full max-w-[500px] max-h-[90dvh] overflow-y-auto rounded-[32px] shadow-2xl animate-in zoom-in-95 duration-200"
+      >
+        <div className="px-6 sm:px-8 py-6 border-b flex justify-between items-center bg-gray-50/50">
           <div>
             <h3 className="font-black text-gray-800 uppercase tracking-tight">
               Thêm chi nhánh mới
@@ -62,12 +69,17 @@ export default function BranchAddModal({ isOpen, onClose, onSuccess, existingBra
               Mã dự kiến: {generateNextId()}
             </p>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-gray-200 rounded-full transition-all">
+          <button
+            type="button"
+            aria-label="Đóng"
+            onClick={onClose}
+            className="p-2 hover:bg-gray-200 rounded-full transition-all"
+          >
             <X className="w-5 h-5 text-gray-500" />
           </button>
         </div>
 
-        <form onSubmit={handleCreate} className="p-8 space-y-5">
+        <form onSubmit={handleCreate} className="p-5 sm:p-8 space-y-5">
           <div className="space-y-1">
             <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">
               Tên chi nhánh
@@ -92,7 +104,7 @@ export default function BranchAddModal({ isOpen, onClose, onSuccess, existingBra
               placeholder="Số 123, Đường..."
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">
                 SĐT

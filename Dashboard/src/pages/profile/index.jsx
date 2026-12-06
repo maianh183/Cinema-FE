@@ -66,7 +66,15 @@ export default function Profile() {
           {error}
         </p>
       )}
-      <ComponentCard title="Thông tin cá nhân" desc={user.email + ' · ' + user.role}>
+      <ComponentCard
+        title="Thông tin cá nhân"
+        desc={
+          user.email +
+          ' · ' +
+          ({ ADMIN: 'Quản trị viên', MANAGER: 'Quản lý', STAFF: 'Nhân viên' }[user.role] ||
+            user.role)
+        }
+      >
         <form onSubmit={(e) => submit(e)} className="space-y-5">
           <Fields
             fields={fields}

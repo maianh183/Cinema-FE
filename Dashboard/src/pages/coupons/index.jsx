@@ -74,8 +74,9 @@ export default function CouponsPage() {
     }
   };
   const filteredCoupons = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
     return coupons.filter((c) => {
-      const matchesSearch = c.couponId.toString().includes(searchQuery);
+      const matchesSearch = !query || c.couponId.toString().toLowerCase().includes(query);
       const matchesStatus = filterStatus === 'All' || couponStatus(c, now) === filterStatus;
       return matchesSearch && matchesStatus;
     });
@@ -95,7 +96,7 @@ export default function CouponsPage() {
   return (
     <div className="w-full max-w-[1600px] mx-auto min-h-screen flex flex-col pb-12 px-4">
       {/* Horizontal Header */}
-      <div className="flex items-end justify-between mb-10 shrink-0">
+      <div className="flex flex-wrap gap-4 items-end justify-between mb-10 shrink-0">
         <div>
           <span className="text-[11px] font-bold text-indigo-500 uppercase tracking-[2.2px] mb-1 block">
             Khuyến mãi và ưu đãi
@@ -110,7 +111,7 @@ export default function CouponsPage() {
           }}
           className="bg-[#4a4bd7] hover:bg-indigo-700 text-white px-8 py-4 rounded-2xl font-black flex items-center gap-2 shadow-xl shadow-indigo-100 transition-all uppercase text-xs tracking-widest"
         >
-          <Plus className="w-5 h-5" /> TẠO MÃ VOUCHER
+          <Plus className="w-5 h-5" /> Tạo mã giảm giá
         </PermissionButton>
       </div>
 
@@ -136,8 +137,8 @@ export default function CouponsPage() {
 
       {/* Integrated Filters & Main Table */}
       <div className="bg-white rounded-[32px] shadow-sm border border-gray-100 overflow-hidden flex-1">
-        <div className="bg-gray-50/30 border-b border-gray-100 p-6 flex items-center justify-between">
-          <div className="relative w-[350px]">
+        <div className="bg-gray-50/30 border-b border-gray-100 p-6 flex flex-wrap gap-4 items-center justify-between">
+          <div className="relative w-full sm:w-[350px]">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input
               type="text"
@@ -147,8 +148,8 @@ export default function CouponsPage() {
               className="w-full pl-12 pr-4 py-3 bg-white border border-gray-200 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-inner"
             />
           </div>
-          <div className="flex gap-2">
-            <div className="flex bg-gray-100 p-1 rounded-2xl items-center">
+          <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap bg-gray-100 p-1 rounded-2xl items-center">
               <Filter className="w-3.5 h-3.5 text-gray-400 ml-3 mr-1" />
               {['All', 'PREACTIVE', 'ACTIVE', 'EXPIRED'].map((s) => (
                 <button
@@ -231,13 +232,13 @@ export default function CouponsPage() {
                     </td>
                     <td className="px-8 py-5 text-center">
                       <span
-                        className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest ${couponStatus(coupon, now) === 'ACTIVE' ? 'bg-emerald-100 text-emerald-600' : couponStatus(coupon, now) === 'PREACTIVE' ? 'bg-amber-100 text-amber-700' : 'bg-gray-100 text-gray-600'}`}
+                        className={`inline-flex items-center whitespace-nowrap px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest ${couponStatus(coupon, now) === 'ACTIVE' ? 'bg-emerald-100 text-emerald-600' : couponStatus(coupon, now) === 'PREACTIVE' ? 'bg-amber-100 text-amber-700' : 'bg-gray-100 text-gray-600'}`}
                       >
                         {couponLabels[couponStatus(coupon, now)]}
                       </span>
                     </td>
                     <td className="px-8 py-5 text-right">
-                      <div className="flex justify-end gap-2  transition-all translate-x-2 group-hover:translate-x-0">
+                      <div className="flex justify-end gap-2 transition-all">
                         <PermissionButton
                           permission="coupons:update"
                           aria-label={'Sửa mã ' + coupon.couponId}
@@ -251,6 +252,7 @@ export default function CouponsPage() {
                         </PermissionButton>
                         <PermissionButton
                           permission="coupons:delete"
+                          aria-label={'Xóa mã ' + coupon.couponId}
                           onClick={() => {
                             setCouponToDelete(coupon.couponId);
                             setIsConfirmOpen(true);
@@ -276,6 +278,7 @@ export default function CouponsPage() {
             </tbody>
           </table>
         </div>
+        {filteredCoupons.length > 0 && <Pagination {...pagination} />}
       </div>
 
       <CouponFormModal
@@ -292,7 +295,6 @@ export default function CouponsPage() {
         title="Xác nhận xóa mã giảm giá"
         description={`Bạn có chắc chắn muốn xóa mã giảm giá #${couponToDelete}? Hành động này sẽ gỡ bỏ vĩnh viễn mã giảm giá khỏi hệ thống.`}
       />
-      <Pagination {...pagination} />
     </div>
   );
 }

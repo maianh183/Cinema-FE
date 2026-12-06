@@ -1,7 +1,7 @@
 import { SiteContentProvider, HomeEditorial } from './components/shared/SiteContent.jsx';
 import React, { Component, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import './app/globals.css';
 import './styles.css';
 import Header from './components/layout/Header.jsx';
@@ -38,7 +38,7 @@ import {
   RecoveryPage,
 } from './pages/AccountPages.jsx';
 import { useUserStore } from './store/userStore.js';
-import { Page } from './components/shared/UI.jsx';
+import { Page, Metadata } from './components/shared/UI.jsx';
 class ErrorBoundary extends Component {
   state = { error: null };
   static getDerivedStateFromError(error) {
@@ -62,17 +62,21 @@ function Protected({ children }) {
     location = useLocation();
   if (!ready)
     return (
-      <p className="notice" role="status">
-        Đang kiểm tra phiên…
-      </p>
+      <div className="page">
+        <p className="notice" role="status">
+          Đang kiểm tra phiên…
+        </p>
+      </div>
     );
   if (error)
     return (
-      <div role="alert" className="notice error">
-        {error}
-        <button className="btn" onClick={restore}>
-          Thử lại
-        </button>
+      <div className="page">
+        <div role="alert" className="notice error">
+          {error}{' '}
+          <button className="btn" onClick={restore}>
+            Thử lại
+          </button>
+        </div>
       </div>
     );
   return user ? (
@@ -174,9 +178,10 @@ function App() {
               path="*"
               element={
                 <Page title="404 · Không tìm thấy trang">
-                  <a className="btn" href="/">
+                  <Metadata title="Không tìm thấy trang" />
+                  <Link className="btn" to="/">
                     Về trang chủ
-                  </a>
+                  </Link>
                 </Page>
               }
             />

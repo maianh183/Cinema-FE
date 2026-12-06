@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { seatReservationService } from '../../../services/customer.js';
 import { useBookingStore } from '../../../store/cartStore.js';
-import { money, seatKey, isFutureShowtime } from '../../../lib/business.js';
+import { money, seatKey, isFutureShowtime, formatDate } from '../../../lib/business.js';
 import {
   Page,
   State,
@@ -126,8 +126,8 @@ export default function SeatSelectionLayout() {
             <div className="panel booking-heading">
               <h2>{showtime.movieName}</h2>
               <p>
-                {showtime.branchName} · Phòng {showtime.roomId} ({showtime.rType}) · {showtime.day}{' '}
-                · {showtime.startTime.slice(0, 5)}
+                {showtime.branchName} · Phòng {showtime.roomId} ({showtime.rType}) ·{' '}
+                {formatDate(showtime.day)} · {showtime.startTime?.slice(0, 5) || '—'}
               </p>
             </div>
             <div className="screen">

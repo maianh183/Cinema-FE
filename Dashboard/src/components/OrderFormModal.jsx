@@ -1,12 +1,12 @@
 import { useSystemStore } from '@/stores/systemStore';
-import { productKey } from '@/utils/apiContract';
+import { productKey, onlineOrderLabels } from '@/utils/apiContract';
+import { formatDateVN, formatTimeShort } from '@/utils/calendar';
 import PaymentQRCode from '@/components/PaymentQRCode';
 import { useState, useEffect, useMemo } from 'react';
 import {
   X,
   Save,
   Loader2,
-  Ticket,
   Popcorn,
   CreditCard,
   ChevronRight,
@@ -122,6 +122,14 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
       } else {
         setCreatedOrder(null);
         setStep('showtime');
+        setSelectedShowtime(null);
+        setSelectedSeats([]);
+        setSelectedAddons([]);
+        setSelectedCustomer(null);
+        setCustomerPhone('');
+        setSearchMovie('');
+        setSeats([]);
+        setPaymentMethod('CASH');
         loadInitialData();
       }
     }
@@ -293,12 +301,28 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
     });
     return Object.values(groups);
   }, [filteredShowtimes]);
+  const paymentMethodLabel = (method) =>
+    ({ CASH: 'Tiền mặt', MOMO: 'Ví Momo', VNPAY: 'Cổng VNPay', CREDIT_CARD: 'Thẻ tín dụng' })[
+      method
+    ] || method;
+  const orderStatusLabel = (status) =>
+    ({
+      PAID: 'Đã thanh toán',
+      PENDING: 'Chờ xử lý',
+      CANCELLED: 'Đã hủy',
+      ...onlineOrderLabels,
+    })[status] || status;
   if (!isOpen) return null;
   if (createdOrder) {
     return (
       <>
         <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-md z-[100]" onClick={onClose} />
-        <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(500px,calc(100vw-24px))] bg-white rounded-[40px] shadow-2xl z-[110] p-10 flex flex-col items-center text-center space-y-8 animate-in zoom-in-95 duration-300">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Đợi thanh toán"
+          className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(500px,calc(100vw-24px))] max-h-[90dvh] overflow-y-auto bg-white rounded-[40px] shadow-2xl z-[110] p-6 sm:p-10 flex flex-col items-center text-center space-y-6 sm:space-y-8 animate-in zoom-in-95 duration-300"
+        >
           <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-600">
             <CheckCircle2 className="w-10 h-10" />
           </div>
@@ -307,7 +331,7 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
               Đợi thanh toán
             </h3>
             <p className="text-gray-400 font-bold text-xs mt-2 uppercase tracking-widest">
-              Hóa đơn #{createdOrder.orderId} - {createdOrder.total.toLocaleString('vi-VN')} ₫
+              Hóa đơn #{createdOrder.orderId} - {formatCurrency(createdOrder.total)}
             </p>
           </div>
 
@@ -336,9 +360,9 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
 
           <div className="w-full space-y-3">
             <p className="text-[11px] font-bold text-gray-400 leading-relaxed">
-              Mời khách hàng quét mã QR để hoàn tất thanh toán qua {createdOrder.paymentMethod}.
-              Trạng thái thanh toán được xác nhận sau khi giao dịch hoàn tất. Mở lại chi tiết đơn để
-              kiểm tra.
+              Mời khách hàng quét mã QR để hoàn tất thanh toán qua{' '}
+              {paymentMethodLabel(createdOrder.paymentMethod)}. Trạng thái thanh toán được xác nhận
+              sau khi giao dịch hoàn tất. Mở lại chi tiết đơn để kiểm tra.
             </p>
             <div className="flex gap-4 pt-4">
               <button
@@ -368,15 +392,20 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
         className="fixed inset-0 bg-gray-900/60 backdrop-blur-md z-[100] transition-all"
         onClick={onClose}
       />
-      <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(1000px,calc(100vw-24px))] max-h-[90vh] bg-white rounded-[40px] shadow-2xl z-[110] flex flex-col overflow-hidden animate-in zoom-in-95 duration-300">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={initialData ? 'Chi tiết hóa đơn' : 'Bán hàng POS'}
+        className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(1000px,calc(100vw-24px))] max-h-[90dvh] bg-white rounded-[32px] sm:rounded-[40px] shadow-2xl z-[110] flex flex-col overflow-hidden animate-in zoom-in-95 duration-300"
+      >
         {/* Progress Header */}
-        <div className="px-10 py-6 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between">
-          <div className="flex items-center gap-10">
+        <div className="px-5 sm:px-10 py-4 sm:py-6 border-b border-gray-100 bg-gray-50/50 flex items-start justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-4 sm:gap-8 min-w-0 flex-1">
             <h2 className="font-black text-gray-800 text-xl uppercase tracking-tighter">
               {initialData ? 'Chi tiết hóa đơn' : 'Bán hàng POS'}
             </h2>
             {!initialData && (
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-4">
                 {[
                   { id: 'showtime', label: 'Suất chiếu', icon: <Film className="w-4 h-4" /> },
                   { id: 'seats', label: 'Chọn ghế', icon: <Armchair className="w-4 h-4" /> },
@@ -415,19 +444,21 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
             )}
           </div>
           <button
+            type="button"
+            aria-label="Đóng"
             onClick={onClose}
-            className="p-3 hover:bg-white rounded-2xl transition-all shadow-sm border border-transparent hover:border-gray-100"
+            className="shrink-0 p-2.5 hover:bg-white rounded-2xl transition-all shadow-sm border border-transparent hover:border-gray-100"
           >
             <X className="w-5 h-5 text-gray-400" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-10 custom-scrollbar bg-white">
+        <div className="flex-1 overflow-y-auto p-5 sm:p-10 custom-scrollbar bg-white">
           {isLoadingData ? (
             <div className="h-full flex flex-col items-center justify-center gap-4">
               <Loader2 className="w-10 h-10 animate-spin text-indigo-500" />
               <p className="text-[10px] font-black text-gray-400 uppercase tracking-[4px]">
-                Đang tải sản phẩm...
+                Đang tải dữ liệu...
               </p>
             </div>
           ) : (
@@ -435,7 +466,7 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
               {/* STEP 1: SHOWTIME */}
               {step === 'showtime' && (
                 <div className="space-y-8">
-                  <div className="flex items-center justify-between gap-6">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
                       <h3 className="text-2xl font-black text-gray-800 uppercase tracking-tight">
                         Chọn phim & Suất chiếu
@@ -444,12 +475,14 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
                         Hệ thống đang hiển thị các phim và lịch chiếu khả dụng.
                       </p>
                     </div>
-                    <div className="flex gap-4 flex-1 justify-end">
+                    <div className="flex flex-wrap gap-3 flex-1 justify-end w-full sm:w-auto">
                       {user?.role === 'ADMIN' && (
                         <select
                           value={selectedBranchId || ''}
-                          onChange={(e) => setSelectedBranchId(Number(e.target.value))}
-                          className="bg-gray-50 border-none rounded-2xl px-5 py-3 text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer w-64"
+                          onChange={(e) =>
+                            setSelectedBranchId(e.target.value ? Number(e.target.value) : null)
+                          }
+                          className="bg-gray-50 border-none rounded-2xl px-5 py-3 text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer w-full sm:w-64"
                         >
                           <option value="">Chọn chi nhánh...</option>
                           {branches.map((b) => (
@@ -459,7 +492,7 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
                           ))}
                         </select>
                       )}
-                      <div className="relative w-80">
+                      <div className="relative w-full sm:w-80">
                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                         <input
                           type="text"
@@ -493,7 +526,7 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-4 gap-4">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                             {movie.showtimes.map((st) => (
                               <button
                                 key={st.timeId}
@@ -509,7 +542,7 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
                                   </span>
                                 </div>
                                 <p className="text-lg font-black text-gray-800 group-hover:text-indigo-600 transition-colors">
-                                  {st.day} · {st.startTime}
+                                  {formatDateVN(st.day)} · {formatTimeShort(st.startTime)}
                                 </p>
                                 <p className="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">
                                   {st.branchName}
@@ -554,41 +587,43 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
                     <div className="w-20" />
                   </div>
 
-                  <div className="w-full max-w-2xl bg-gray-50 p-10 rounded-[48px] border border-gray-100">
+                  <div className="w-full max-w-2xl bg-gray-50 p-4 sm:p-10 rounded-[32px] sm:rounded-[48px] border border-gray-100">
                     {/* Screen */}
-                    <div className="w-full h-2 bg-gray-300 rounded-full mb-20 relative">
+                    <div className="w-full h-2 bg-gray-300 rounded-full mb-12 sm:mb-20 relative">
                       <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-[9px] font-black text-gray-400 uppercase tracking-[6px]">
                         Màn hình
                       </span>
                     </div>
 
                     {/* Seat Grid (Simple implementation) */}
-                    <div
-                      className="grid gap-3 justify-center"
-                      style={{ gridTemplateColumns: `repeat(10, minmax(0, 1fr))` }}
-                    >
-                      {seats.map((seat, idx) => {
-                        const isSelected = selectedSeats.some(
-                          (s) => s.sRow === seat.sRow && s.sColumn === seat.sColumn,
-                        );
-                        return (
-                          <button
-                            key={idx}
-                            disabled={seat.isBooked || !seat.sStatus}
-                            onClick={() => toggleSeat(seat)}
-                            className={`w-10 h-10 rounded-xl flex items-center justify-center text-[10px] font-black transition-all ${
-                              seat.isBooked
-                                ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                                : isSelected
-                                  ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200 scale-110'
-                                  : 'bg-white text-gray-400 border-2 border-gray-100 hover:border-indigo-300 hover:text-indigo-400'
-                            }`}
-                          >
-                            {String.fromCharCode(64 + seat.sRow)}
-                            {seat.sColumn}
-                          </button>
-                        );
-                      })}
+                    <div className="overflow-x-auto pb-2">
+                      <div
+                        className="grid gap-3 justify-center min-w-[460px] mx-auto"
+                        style={{ gridTemplateColumns: `repeat(10, minmax(0, 1fr))` }}
+                      >
+                        {seats.map((seat, idx) => {
+                          const isSelected = selectedSeats.some(
+                            (s) => s.sRow === seat.sRow && s.sColumn === seat.sColumn,
+                          );
+                          return (
+                            <button
+                              key={idx}
+                              disabled={seat.isBooked || !seat.sStatus}
+                              onClick={() => toggleSeat(seat)}
+                              className={`w-10 h-10 rounded-xl flex items-center justify-center text-[10px] font-black transition-all ${
+                                seat.isBooked
+                                  ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                                  : isSelected
+                                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200 scale-110'
+                                    : 'bg-white text-gray-400 border-2 border-gray-100 hover:border-indigo-300 hover:text-indigo-400'
+                              }`}
+                            >
+                              {String.fromCharCode(64 + seat.sRow)}
+                              {seat.sColumn}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
                     <div className="mt-16 flex justify-center gap-8 border-t border-gray-200/50 pt-8">
@@ -663,7 +698,7 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     {products.map((p) => {
                       const selected = selectedAddons.find(
                         (a) => productKey(a.product) === productKey(p),
@@ -759,7 +794,7 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
                       <div className="bg-emerald-50 border border-emerald-100 p-6 rounded-3xl animate-in fade-in zoom-in-95">
                         <div className="flex items-center gap-4">
                           <div className="w-12 h-12 bg-emerald-600 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-emerald-100 uppercase font-black">
-                            {selectedCustomer.cName[0]}
+                            {selectedCustomer.cName?.[0] || '?'}
                           </div>
                           <div>
                             <p className="text-sm font-black text-emerald-900 uppercase">
@@ -794,7 +829,11 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
 
               {/* STEP 5: CHECKOUT / DETAIL */}
               {step === 'checkout' && (
-                <div className={initialData ? 'max-w-2xl mx-auto' : 'grid grid-cols-2 gap-12'}>
+                <div
+                  className={
+                    initialData ? 'max-w-2xl mx-auto' : 'grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-12'
+                  }
+                >
                   {!initialData && (
                     <div className="space-y-8">
                       <div>
@@ -869,7 +908,7 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
                                   : 'bg-amber-500/20 text-amber-400'
                             }`}
                           >
-                            {initialData.orderStatus}
+                            {orderStatusLabel(initialData.orderStatus)}
                           </div>
                         )}
                       </div>
@@ -906,7 +945,9 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
                             Thời gian
                           </p>
                           <p className="text-xs font-black uppercase">
-                            {initialData ? initialData.orderTime : new Date().toLocaleTimeString()}
+                            {initialData
+                              ? initialData.orderTime
+                              : new Date().toLocaleTimeString('vi-VN')}
                           </p>
                         </div>
                       </div>
@@ -916,7 +957,7 @@ export default function OrderFormModal({ isOpen, onClose, onSuccess, initialData
                         <div className="bg-white/5 p-4 rounded-2xl border border-white/10 flex items-center justify-between">
                           <div className="flex items-center gap-3">
                             <div className="w-8 h-8 bg-indigo-500 rounded-xl flex items-center justify-center text-xs font-black">
-                              {selectedCustomer.cName[0]}
+                              {selectedCustomer.cName?.[0] || '?'}
                             </div>
                             <div>
                               <p className="text-xs font-black uppercase">

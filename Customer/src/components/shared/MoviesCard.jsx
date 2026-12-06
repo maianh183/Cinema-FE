@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { todayVN } from '../../lib/business.js';
+import { SafeImage } from './UI.jsx';
 export default function MoviesCard({ movie }) {
   const status = movie.releaseDate <= todayVN() ? 'NOW_SHOWING' : 'COMING_SOON';
   return (
@@ -9,7 +10,12 @@ export default function MoviesCard({ movie }) {
         to={`/movie/${movie.slug}`}
         aria-label={`Chi tiết ${movie.mName}`}
       >
-        <img loading="lazy" alt={movie.mName} src={movie.posterUrl || '/placeholder-movie.svg'} />
+        <SafeImage
+          loading="lazy"
+          alt={movie.mName}
+          src={movie.posterUrl}
+          fallback="/placeholder-movie.svg"
+        />
         <span className="age-badge">{movie.ageRating}</span>
       </Link>
 

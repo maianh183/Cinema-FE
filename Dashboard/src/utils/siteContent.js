@@ -83,12 +83,12 @@ export function validateSection(
   { allowMockImages = false, allowEmpty = false } = {},
 ) {
   const schema = siteSections[section];
-  if (!schema) throw new Error('Section nội dung không hợp lệ.');
+  if (!schema) throw new Error('Mục nội dung không hợp lệ.');
   if (!data || typeof data !== 'object' || Array.isArray(data))
-    throw new Error('Nội dung section phải là đối tượng.');
+    throw new Error('Dữ liệu mục nội dung phải là đối tượng.');
   const errors = {};
   if (Object.keys(data).some((key) => !Object.hasOwn(schema.fields, key)))
-    errors.section = 'Section chứa trường ngoài hợp đồng.';
+    errors.section = 'Mục nội dung chứa trường ngoài hợp đồng.';
   for (const [key, [label, max, required, type]] of Object.entries(schema.fields)) {
     const value = data[key];
     if (typeof value !== 'string') errors[key] = label + ' phải là chuỗi.';
