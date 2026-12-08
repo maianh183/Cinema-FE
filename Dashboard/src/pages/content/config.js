@@ -39,11 +39,11 @@ export const contentConfigs = {
     ],
     fields: [
       { name: 'title', label: 'Tiêu đề', required: true, maxLength: 200 },
-      { name: 'slug', label: 'Slug', required: true, maxLength: 200 },
+      { name: 'slug', label: 'Đường dẫn', required: true, maxLength: 200 },
       { name: 'category', label: 'Danh mục', required: true },
-      { name: 'seoTitle', label: 'SEO title', maxLength: 70 },
-      { name: 'metaDescription', label: 'Meta description', type: 'textarea', maxLength: 170 },
-      { name: 'tags', label: 'Từ khóa / tags', maxLength: 500 },
+      { name: 'seoTitle', label: 'Tiêu đề SEO', maxLength: 70 },
+      { name: 'metaDescription', label: 'Mô tả SEO', type: 'textarea', maxLength: 170 },
+      { name: 'tags', label: 'Từ khóa / thẻ', maxLength: 500 },
       { name: 'imageUrl', label: 'Ảnh đại diện', type: 'image' },
       {
         name: 'content',
@@ -63,11 +63,11 @@ export const contentConfigs = {
     columns: [
       ['name', 'Tên danh mục'],
       ['type', 'Phân loại'],
-      ['slug', 'Slug'],
+      ['slug', 'Đường dẫn'],
     ],
     fields: [
       { name: 'name', label: 'Tên danh mục', required: true, maxLength: 100 },
-      { name: 'slug', label: 'Slug', required: true, maxLength: 100 },
+      { name: 'slug', label: 'Đường dẫn', required: true, maxLength: 100 },
       {
         name: 'type',
         label: 'Loại',

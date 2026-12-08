@@ -9,6 +9,13 @@ const colors = [
   'bg-amber-100 border-amber-500 text-amber-950',
   'bg-sky-100 border-sky-500 text-sky-950',
 ];
+const statusCardColors = {
+  FINISHED: 'bg-slate-100 border-slate-400 text-slate-800',
+  ON_AIR: 'bg-emerald-50 border-emerald-500 text-emerald-950',
+  SCHEDULED: 'bg-blue-50 border-blue-500 text-blue-950',
+  INVALID: 'bg-amber-50 border-amber-500 text-amber-950',
+};
+const HOUR_HEIGHT = 76;
 const shortDate = (date) => date.slice(8) + '/' + date.slice(5, 7);
 export default function CalendarView({
   date,
@@ -35,7 +42,7 @@ export default function CalendarView({
     ...columns.map((c) => Math.max(1, ...c.events.map((e) => e.lanes)) * 105),
   );
   useEffect(() => {
-    if (view !== 'month' && scroll.current) scroll.current.scrollTop = 8 * 56;
+    if (view !== 'month' && scroll.current) scroll.current.scrollTop = 8 * HOUR_HEIGHT;
   }, [date, view]);
   function eventButton(event, style) {
     return (
@@ -50,13 +57,13 @@ export default function CalendarView({
         title={`${event.title} · ${event.startTime.slice(0, 5)}–${event.endTime.slice(0, 5)} · ${event.subtitle || ''}`}
         aria-label={`${event.title}, ${event.date}, ${event.startTime.slice(0, 5)}–${event.endTime.slice(0, 5)}, ${event.subtitle || ''}`}
         style={style}
-        className={`text-left rounded-md border-l-4 p-1.5 overflow-hidden text-xs focus-visible:z-20 ${colors[(Number(event.color) || 0) % colors.length]} ${style ? 'absolute' : 'block w-full mb-1'}`}
+        className={`text-left rounded-md border-l-4 px-1.5 py-1 overflow-hidden text-xs leading-tight focus-visible:z-20 ${(event.status && statusCardColors[event.status]) || colors[(Number(event.color) || 0) % colors.length]} ${style ? 'absolute' : 'block w-full mb-1'}`}
       >
         {event.status && (
           <span
             data-showtime-status={event.status}
             className={
-              'inline-block rounded px-1.5 py-0.5 mb-1 font-semibold ' +
+              'inline-block rounded px-1.5 py-0.5 mb-0.5 text-[11px] font-semibold ' +
               showtimeStatusColors[event.status]
             }
           >
@@ -69,7 +76,7 @@ export default function CalendarView({
           {event.startTime.slice(0, 5)}–{event.endTime.slice(0, 5)}
           {event.continues ? ' →' : ''}
         </span>
-        <span className="block whitespace-normal break-words">{event.subtitle}</span>
+        {event.subtitle && <span className="block truncate opacity-85">{event.subtitle}</span>}
       </button>
     );
   }
@@ -116,7 +123,7 @@ export default function CalendarView({
                 <div
                   key={day}
                   className={
-                    'min-h-32 border-r border-b p-1.5 ' +
+                    'min-w-0 min-h-32 border-r border-b p-1.5 ' +
                     (day.slice(0, 7) !== date.slice(0, 7) ? 'bg-gray-50' : 'bg-white')
                   }
                 >
@@ -154,7 +161,9 @@ export default function CalendarView({
         ) : (
           <div style={{ minWidth: 56 + days.length * columnWidth }}>
             <div className="flex sticky top-0 bg-white z-30 border-b">
-              <div className="w-14 shrink-0 text-[10px] p-2 text-gray-500">GMT+7</div>
+              <div className="w-14 shrink-0 sticky left-0 z-30 bg-white text-[10px] p-2 text-gray-500">
+                GMT+7
+              </div>
               {days.map((day) => (
                 <button
                   key={day}
@@ -175,12 +184,12 @@ export default function CalendarView({
                 </button>
               ))}
             </div>
-            <div className="flex" style={{ height: 24 * 56 }}>
-              <div className="w-14 shrink-0 bg-gray-50">
+            <div className="flex" style={{ height: 24 * HOUR_HEIGHT }}>
+              <div className="w-14 shrink-0 sticky left-0 z-20 bg-gray-50">
                 {Array.from({ length: 24 }, (_, hour) => (
                   <div
                     key={hour}
-                    style={{ height: 56 }}
+                    style={{ height: HOUR_HEIGHT }}
                     className="border-t text-center text-[11px] text-gray-500"
                   >
                     {String(hour).padStart(2, '0')}:00
@@ -188,16 +197,20 @@ export default function CalendarView({
                 ))}
               </div>
               {columns.map(({ day, events: items }) => (
-                <div key={day} className="relative flex-1 border-l" data-calendar-day={day}>
+                <div key={day} className="relative flex-1 min-w-0 border-l" data-calendar-day={day}>
                   <div className="absolute inset-0 pointer-events-none">
                     {Array.from({ length: 24 }, (_, i) => (
-                      <div key={i} style={{ height: 56 }} className="border-t border-gray-100" />
+                      <div
+                        key={i}
+                        style={{ height: HOUR_HEIGHT }}
+                        className="border-t border-gray-100"
+                      />
                     ))}
                   </div>
                   {items.map((event) =>
                     eventButton(event, {
-                      top: (event.start / 60) * 56,
-                      height: ((event.end - event.start) / 60) * 56,
+                      top: (event.start / 60) * HOUR_HEIGHT,
+                      height: Math.max(28, ((event.end - event.start) / 60) * HOUR_HEIGHT),
                       left: `calc(${(event.lane / event.lanes) * 100}% + 2px)`,
                       width: `calc(${100 / event.lanes}% - 4px)`,
                     }),

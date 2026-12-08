@@ -12,6 +12,7 @@ export default function Pagination({ page, pageSize = 10, total, onChange }) {
       </span>
       <div className="flex items-center gap-3">
         <button
+          type="button"
           className="btn-secondary"
           disabled={current <= 1}
           onClick={() => onChange(current - 1)}
@@ -22,6 +23,7 @@ export default function Pagination({ page, pageSize = 10, total, onChange }) {
           Trang {current}/{pages}
         </span>
         <button
+          type="button"
           className="btn-secondary"
           disabled={current >= pages}
           onClick={() => onChange(current + 1)}

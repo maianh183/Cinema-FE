@@ -4,7 +4,7 @@ import Pagination from '@/components/tables/Pagination';
 import { usePagination } from '@/hooks/usePagination';
 import { can } from '@/utils/permissions';
 import { PermissionButton } from '@/components/RoleGuard';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Plus,
   RotateCcw,
@@ -71,14 +71,24 @@ export default function RoomsSeatsPage() {
     setIsMouseDown(false);
   }
   const unsaved = useUnsavedChanges({ dirty, onSave: handleSave, onDiscard: discard });
-  function chooseRoom(id) {
-    if (activeRoomId === id) return;
+  function chooseRoom(id, scrollOnMobile = false) {
+    if (activeRoomId === id) {
+      if (scrollOnMobile && typeof window !== 'undefined' && window.innerWidth < 1024) {
+        seatMapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      return;
+    }
     unsaved.request(() => {
       setSeats([]);
       setSavedSeats([]);
       setSeatsLoading(true);
       setIsBulkMode(false);
       setActiveRoomId(id);
+      if (scrollOnMobile && typeof window !== 'undefined' && window.innerWidth < 1024) {
+        requestAnimationFrame(() => {
+          seatMapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
     });
   }
   // Load Data
@@ -121,6 +131,11 @@ export default function RoomsSeatsPage() {
     setSavedSeats([]);
     setIsBulkMode(false);
   }, [activeBranchId]);
+  useEffect(() => {
+    if (!isLoading && activeRoomId === '' && filteredRooms.length > 0) {
+      setActiveRoomId(filteredRooms[0].roomId);
+    }
+  }, [isLoading, activeRoomId, filteredRooms]);
   // Ignore stale responses after switching rooms or branches.
   useEffect(() => {
     let current = true;
@@ -180,6 +195,7 @@ export default function RoomsSeatsPage() {
     };
   }, [activeRoomId, rooms, activeBranchId]);
   const [roomQuery, setRoomQuery] = useState('');
+  const seatMapRef = useRef(null);
   const roomPagination = usePagination(
     filteredRooms.filter((r) =>
       (r.roomId + ' ' + r.rType).toLowerCase().includes(roomQuery.toLowerCase()),
@@ -289,7 +305,7 @@ export default function RoomsSeatsPage() {
       setIsRoomModalOpen(false);
       setEditingRoom(null);
     } catch (error) {
-      toast.error(`Không thể lưu phòng: ${error.response?.data?.message || 'Lỗi API'}`);
+      toast.error(`Không thể lưu phòng: ${error.message || error.response?.data?.message || 'Lỗi hệ thống'}`);
     } finally {
       setIsSaving(false);
     }
@@ -317,7 +333,7 @@ export default function RoomsSeatsPage() {
   return (
     <div className="w-full max-w-[1600px] mx-auto min-h-screen flex flex-col pb-12 px-4">
       {/* Header */}
-      <div className="flex items-end justify-between mb-8 shrink-0">
+      <div className="flex flex-wrap gap-4 items-end justify-between mb-8 shrink-0">
         <div>
           <div
             className={`relative flex items-center gap-2 text-[11px] text-indigo-500 font-black tracking-[2px] mb-2 group bg-indigo-50 w-fit px-3 py-1 rounded-lg ${isManager ? '' : 'cursor-pointer'}`}
@@ -383,7 +399,7 @@ export default function RoomsSeatsPage() {
             roomPagination.items.map((room, i) => (
               <div
                 key={room.roomId || i}
-                onClick={() => chooseRoom(room.roomId)}
+                onClick={() => chooseRoom(room.roomId, true)}
                 className={`p-6 rounded-[24px] cursor-pointer transition-all border-2 group/card relative ${activeRoomId === room.roomId ? 'bg-white border-indigo-600 shadow-xl scale-[1.02]' : 'bg-white/60 border-transparent hover:bg-white hover:border-gray-200'}`}
               >
                 <div className="flex justify-between items-start mb-4">
@@ -392,9 +408,10 @@ export default function RoomsSeatsPage() {
                   >
                     {room.rType}
                   </span>
-                  <div className="flex gap-2 opacity-0 group-hover/card:opacity-100 transition-opacity">
+                  <div className="flex gap-2 opacity-100 lg:opacity-0 lg:group-hover/card:opacity-100 focus-within:opacity-100 transition-opacity">
                     <PermissionButton
                       permission="rooms:update"
+                      aria-label={'Sửa phòng ' + room.roomId}
                       onClick={(e) => {
                         e.stopPropagation();
                         unsaved.request(() => {
@@ -408,6 +425,7 @@ export default function RoomsSeatsPage() {
                     </PermissionButton>
                     <PermissionButton
                       permission="rooms:delete"
+                      aria-label={'Xóa phòng ' + room.roomId}
                       onClick={(e) => {
                         e.stopPropagation();
                         unsaved.request(() => setRoomToDelete(room));
@@ -431,11 +449,11 @@ export default function RoomsSeatsPage() {
                       </span>
                     </p>
                   </div>
-                  <div className="bg-gray-50 rounded-2xl p-4 flex items-center justify-between shadow-inner">
-                    <span className="text-[10px] font-black text-gray-400 uppercase">
+                  <div className="bg-gray-50 rounded-2xl p-4 flex items-center justify-between gap-2 shadow-inner">
+                    <span className="text-[10px] font-black text-gray-400 uppercase whitespace-nowrap">
                       Giá vé cơ bản
                     </span>
-                    <p className="text-sm font-black text-indigo-600">
+                    <p className="text-sm font-black text-indigo-600 whitespace-nowrap">
                       {room.basePrice?.toLocaleString('vi-VN')}{' '}
                       <span className="text-[10px] text-gray-500 font-bold uppercase ml-1">
                         VNĐ
@@ -453,7 +471,10 @@ export default function RoomsSeatsPage() {
         </div>
 
         {/* Main Seat Map Editor */}
-        <div className="flex-1 bg-white rounded-[32px] shadow-sm border border-gray-100 flex flex-col overflow-hidden relative">
+        <div
+          ref={seatMapRef}
+          className="flex-1 bg-white rounded-[32px] shadow-sm border border-gray-100 flex flex-col overflow-hidden relative"
+        >
           {activeRoomId ? (
             seatsLoading ? (
               <p role="status" className="p-10">
@@ -503,16 +524,16 @@ export default function RoomsSeatsPage() {
                   )}
                 </div>
 
-                <div className="flex-1 relative flex flex-col items-center justify-center p-12 bg-gradient-to-b from-indigo-50/20 to-transparent overflow-auto custom-scrollbar">
+                <div className="flex-1 relative flex flex-col justify-center p-4 sm:p-12 bg-gradient-to-b from-indigo-50/20 to-transparent overflow-auto custom-scrollbar">
                   {/* Sơ đồ màn hình */}
-                  <div className="mb-16 w-full max-w-[700px] shrink-0">
+                  <div className="mb-16 w-full max-w-[700px] shrink-0 mx-auto">
                     <div className="h-2 w-full bg-indigo-600 rounded-full shadow-[0_10px_30px_rgba(74,75,215,0.4)]" />
                     <div className="text-center mt-4 text-[11px] font-black text-indigo-300 uppercase tracking-[10px]">
                       MÀN HÌNH CHÍNH
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-10 gap-4 p-8 bg-white/50 rounded-[40px] border border-white/50 backdrop-blur-sm">
+                  <div className="grid grid-cols-10 gap-4 p-8 bg-white/50 rounded-[40px] border border-white/50 backdrop-blur-sm mx-auto w-fit">
                     {seats.map((seat, i) => (
                       <button
                         type="button"
@@ -530,8 +551,8 @@ export default function RoomsSeatsPage() {
                             ? 'bg-gray-200 text-gray-400 opacity-30'
                             : seat.sType === 2
                               ? 'bg-purple-600 text-white shadow-xl scale-110 z-10'
-                              : 'bg-indigo-100 text-indigo-600'
-                        }\u0020
+                              : 'bg-indigo-100 text-indigo-700 border-indigo-200/70'
+                        } 
                         ${isBulkMode ? 'cursor-crosshair hover:ring-2 hover:ring-indigo-400' : 'cursor-default'}`}
                       >
                         {seat._id}
@@ -541,10 +562,26 @@ export default function RoomsSeatsPage() {
                 </div>
 
                 <div className="border-t p-4 flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-sm text-gray-500">
-                    {seats.filter((s) => s.sStatus && s.sType === 2).length} ghế VIP ·{' '}
-                    {seats.filter((s) => s.sStatus).length} ghế đang sử dụng
-                  </p>
+                  <div className="flex flex-wrap items-center gap-4 text-xs text-gray-600">
+                    <span className="text-sm text-gray-500">
+                      {seats.filter((s) => s.sStatus && s.sType === 2).length} ghế VIP ·{' '}
+                      {seats.filter((s) => s.sStatus).length} ghế đang sử dụng
+                    </span>
+                    <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-3.5 h-3.5 rounded bg-indigo-100 border border-indigo-200 inline-block" />
+                        Ghế thường
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-3.5 h-3.5 rounded bg-purple-600 inline-block" />
+                        Ghế VIP
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-3.5 h-3.5 rounded bg-gray-200 opacity-50 inline-block" />
+                        Ngừng sử dụng
+                      </span>
+                    </div>
+                  </div>
                   {isBulkMode && (
                     <div className="flex flex-wrap gap-2">
                       <button className="btn-secondary" disabled={isSaving} onClick={discard}>
@@ -595,13 +632,19 @@ export default function RoomsSeatsPage() {
               setEditingRoom(null);
             }}
           />
-          <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] bg-white rounded-[32px] shadow-2xl z-50 overflow-hidden animate-in zoom-in-95 duration-300">
-            <div className="px-8 py-6 border-b flex justify-between items-center bg-gray-50/50">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={editingRoom ? 'Cập nhật phòng chiếu' : 'Thêm phòng chiếu mới'}
+            className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(500px,calc(100vw-2rem))] max-h-[90vh] overflow-y-auto bg-white rounded-[32px] shadow-2xl z-50 animate-in zoom-in-95 duration-300"
+          >
+            <div className="px-6 sm:px-8 py-6 border-b flex justify-between items-center bg-gray-50/50">
               <h2 className="font-black text-gray-800 uppercase text-lg tracking-tight">
                 {editingRoom ? 'Cập nhật phòng chiếu' : 'Thêm phòng chiếu mới'}
               </h2>
-              <PermissionButton
-                permission="rooms:create"
+              <button
+                type="button"
+                aria-label="Đóng"
                 onClick={() => {
                   setIsRoomModalOpen(false);
                   setEditingRoom(null);
@@ -609,10 +652,10 @@ export default function RoomsSeatsPage() {
                 className="p-2 hover:bg-white rounded-xl transition-all"
               >
                 <X className="w-6 h-6 text-gray-400" />
-              </PermissionButton>
+              </button>
             </div>
-            <form onSubmit={handleSaveRoom} className="p-8 space-y-6">
-              <div className="grid grid-cols-2 gap-4">
+            <form onSubmit={handleSaveRoom} className="p-6 sm:p-8 space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">
                     Số phòng (Mã phòng)
@@ -648,7 +691,7 @@ export default function RoomsSeatsPage() {
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">
                     Loại phòng
@@ -681,8 +724,7 @@ export default function RoomsSeatsPage() {
                 </div>
               </div>
               <div className="flex justify-end gap-4 pt-6">
-                <PermissionButton
-                  permission="rooms:create"
+                <button
                   type="button"
                   onClick={() => {
                     setIsRoomModalOpen(false);
@@ -691,7 +733,7 @@ export default function RoomsSeatsPage() {
                   className="flex-1 py-4 font-black text-gray-400 uppercase text-xs tracking-widest hover:bg-gray-50 rounded-2xl transition-all"
                 >
                   Hủy
-                </PermissionButton>
+                </button>
                 <PermissionButton
                   permission={editingRoom ? 'rooms:update' : 'rooms:create'}
                   type="submit"

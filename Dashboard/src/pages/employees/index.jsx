@@ -1,5 +1,6 @@
 import { canManageEmployee } from '@/utils/business';
-import api from '@/services/api';
+import api, { API_BASE_URL, USE_MOCK } from '@/services/api';
+import { mediaUrl } from '@/utils/media';
 import { can } from '@/utils/permissions';
 import { ErrorState } from '@/components/ui/Feedback';
 import { PermissionButton } from '@/components/RoleGuard';
@@ -35,7 +36,7 @@ export default function EmployeesPage() {
   const [branches, setBranches] = useState([]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
-  const [openMenuId, setOpenMenuId] = useState(null);
+  const [failedAvatars, setFailedAvatars] = useState({});
   const [viewOnly, setViewOnly] = useState(false);
   const [statusEmployee, setStatusEmployee] = useState(null);
   const [saveError, setSaveError] = useState('');
@@ -61,7 +62,11 @@ export default function EmployeesPage() {
   const rawRole = user?.role || '';
   const isManager = rawRole.toUpperCase() === 'MANAGER' || rawRole.toUpperCase() === 'ROLE_MANAGER';
   const managerBranchId = user?.branchId;
-  useEffect(() => {}, [user, rawRole, isManager, managerBranchId]);
+  const roleLabels = {
+    ADMIN: 'Quản trị viên',
+    MANAGER: 'Quản lý',
+    STAFF: 'Nhân viên',
+  };
   useEffect(() => {
     if (selectedEmployee) {
       setAvatarUrl(selectedEmployee.avatarUrl || '');
@@ -207,7 +212,6 @@ export default function EmployeesPage() {
       await employeeService.delete(employeeToDelete);
       setEmployees((prev) => prev.filter((e) => e.eUserId !== employeeToDelete));
       toast.success('Đã xóa nhân viên');
-      setOpenMenuId(null);
     } catch (error) {
       toast.error(error.message || 'Lỗi khi thực hiện lệnh xóa');
       throw error;
@@ -228,17 +232,14 @@ export default function EmployeesPage() {
   if (loadError) return <ErrorState error={loadError} retry={fetchEmployees} />;
   return (
     <div className="w-full max-w-[1600px] mx-auto min-h-screen pb-10">
-      {/* Menu Overlay */}
-      {openMenuId && <div className="fixed inset-0 z-10" onClick={() => setOpenMenuId(null)} />}
-
-      <div className="flex items-end justify-between mb-10 px-4">
+      <div className="flex flex-wrap gap-4 items-end justify-between mb-10 px-4">
         <div>
           <span className="text-[11px] font-bold text-indigo-500 uppercase tracking-[2px] mb-1 block">
             Nhân sự
           </span>
           <h1 className="text-2xl font-semibold">Nhân viên</h1>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <Link
             to="/employees/workshift"
             className="bg-white flex items-center gap-2 px-6 py-3 rounded-xl shadow-sm border border-gray-100 font-black hover:bg-gray-50 transition-all text-sm"
@@ -281,8 +282,8 @@ export default function EmployeesPage() {
 
       {/* Main Table */}
       <div className="bg-white rounded-[32px] shadow-sm border border-gray-100 overflow-hidden mx-4">
-        <div className="bg-gray-50/30 border-b border-gray-100 p-6 flex items-center justify-between">
-          <div className="relative w-[350px]">
+        <div className="bg-gray-50/30 border-b border-gray-100 p-6 flex flex-wrap gap-4 items-center justify-between">
+          <div className="relative w-full sm:w-[350px]">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input
               type="text"
@@ -323,68 +324,78 @@ export default function EmployeesPage() {
           <table className="w-full text-left">
             <thead>
               <tr className="bg-gray-50/50 border-b border-gray-100 text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                <th className="px-8 py-5">Nhân sự</th>
-                <th className="px-8 py-5">Vai trò</th>
-                <th className="px-8 py-5 text-center">Chi nhánh</th>
-                <th className="px-8 py-5">Liên hệ</th>
-                <th className="px-8 py-5">Trạng thái</th>
-                <th className="px-8 py-5 text-right">Thao tác</th>
+                <th className="px-4 py-4">Nhân sự</th>
+                <th className="px-4 py-4">Vai trò</th>
+                <th className="px-4 py-4 text-center">Chi nhánh</th>
+                <th className="px-4 py-4">Liên hệ</th>
+                <th className="px-4 py-4">Trạng thái</th>
+                <th className="px-4 py-4 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
               {isLoading ? (
                 <tr>
-                  <td colSpan={5} className="py-20 text-center">
+                  <td colSpan={6} className="py-20 text-center">
                     <Loader2 className="w-8 h-8 animate-spin mx-auto text-indigo-500" />
                   </td>
                 </tr>
               ) : filteredEmployees.length > 0 ? (
-                pagination.items.map((emp, i) => (
-                  <tr
-                    key={emp.eUserId || i}
-                    className="hover:bg-indigo-50/30 transition-colors group"
-                  >
-                    <td className="px-8 py-5">
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-2xl bg-indigo-600 flex items-center justify-center text-white font-black text-sm shadow-lg shadow-indigo-100 overflow-hidden">
-                          {emp.avatarUrl ? (
-                            <img
-                              src={emp.avatarUrl}
-                              alt={emp.eName}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <span>{emp.eName?.charAt(0)}</span>
-                          )}
+                pagination.items.map((emp, i) => {
+                  const avatarSrc = mediaUrl(emp.avatarUrl, USE_MOCK ? '/' : API_BASE_URL);
+                  const showAvatar = avatarSrc && !failedAvatars[emp.eUserId];
+                  const branchName =
+                    emp.branchName ||
+                    branches.find((b) => String(b.branchId) === String(emp.branchId))?.bName ||
+                    emp.branchId;
+                  return (
+                    <tr
+                      key={emp.eUserId || i}
+                      className="hover:bg-indigo-50/30 transition-colors group"
+                    >
+                      <td className="px-4 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 shrink-0 rounded-2xl bg-indigo-600 flex items-center justify-center text-white font-black text-sm shadow-lg shadow-indigo-100 overflow-hidden">
+                            {showAvatar ? (
+                              <img
+                                src={avatarSrc}
+                                alt={emp.eName}
+                                onError={() =>
+                                  setFailedAvatars((prev) => ({ ...prev, [emp.eUserId]: true }))
+                                }
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <span>{emp.eName?.charAt(0)}</span>
+                            )}
+                          </div>
+                          <div>
+                            <p className="text-sm font-black text-gray-800 leading-tight">
+                              {emp.eName}
+                            </p>
+                            <p className="text-[10px] text-gray-400 font-black mt-1 uppercase tracking-tighter">
+                              Mã NV: #{emp.eUserId}
+                            </p>
+                          </div>
                         </div>
-                        <div>
-                          <p className="text-sm font-black text-gray-800 leading-tight">
-                            {emp.eName}
-                          </p>
-                          <p className="text-[10px] text-gray-400 font-black mt-1 uppercase tracking-tighter">
-                            Mã NV: #{emp.eUserId}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-8 py-5">
-                      <span
-                        className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider ${getThemeStyles(emp.userType)}`}
-                      >
-                        {emp.userType}
-                      </span>
-                    </td>
-                    <td className="px-8 py-5 text-sm font-black text-gray-600 text-center">
-                      {emp.branchId}
-                    </td>
-                    <td className="px-8 py-5">
+                      </td>
+                      <td className="px-4 py-4">
+                        <span
+                          className={`inline-flex items-center whitespace-nowrap px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider ${getThemeStyles(emp.userType)}`}
+                        >
+                          {roleLabels[emp.userType] || emp.userType}
+                        </span>
+                      </td>
+                      <td className="px-4 py-4 text-sm font-bold text-gray-600 text-center">
+                        {branchName}
+                      </td>
+                    <td className="px-4 py-4">
                       <div className="flex items-center gap-2 text-xs font-bold text-gray-500">
-                        <Mail className="w-3.5 h-3.5 text-gray-300" /> {emp.email}
+                        <Mail className="w-3.5 h-3.5 text-gray-300 shrink-0" /> {emp.email}
                       </div>
                     </td>
-                    <td className="px-8 py-5">
+                    <td className="px-4 py-4">
                       <div
-                        className={`flex items-center gap-2 font-black text-[10px] uppercase ${emp.isActive ? 'text-emerald-600' : 'text-gray-400'}`}
+                        className={`inline-flex items-center whitespace-nowrap gap-2 font-black text-[10px] uppercase ${emp.isActive ? 'text-emerald-600' : 'text-gray-400'}`}
                       >
                         <div
                           className={`w-1.5 h-1.5 rounded-full ${emp.isActive ? 'bg-emerald-500' : 'bg-gray-300'}`}
@@ -392,10 +403,10 @@ export default function EmployeesPage() {
                         {emp.isActive ? 'Đang làm' : 'Đã nghỉ'}
                       </div>
                     </td>
-                    <td className="px-8 py-5 text-right relative">
-                      <div className="flex flex-wrap justify-end gap-2">
+                    <td className="px-4 py-4 text-right relative">
+                      <div className="inline-flex flex-wrap justify-end gap-1.5 max-w-[225px] ml-auto">
                         <button
-                          className="btn-secondary"
+                          className="btn-secondary !px-2.5 !py-1.5 !text-xs whitespace-nowrap"
                           onClick={() => {
                             setSelectedEmployee(emp);
                             setViewOnly(true);
@@ -408,7 +419,7 @@ export default function EmployeesPage() {
                         {canManageEmployee(user, emp) && (
                           <>
                             <button
-                              className="btn-secondary"
+                              className="btn-secondary !px-2.5 !py-1.5 !text-xs whitespace-nowrap"
                               onClick={() => {
                                 setSelectedEmployee(emp);
                                 setViewOnly(false);
@@ -419,7 +430,7 @@ export default function EmployeesPage() {
                               Chỉnh sửa
                             </button>
                             <button
-                              className="btn-secondary"
+                              className="btn-secondary !px-2.5 !py-1.5 !text-xs whitespace-nowrap"
                               onClick={() => setStatusEmployee(emp)}
                             >
                               {emp.isActive ? 'Khóa tài khoản' : 'Kích hoạt'}
@@ -428,7 +439,7 @@ export default function EmployeesPage() {
                         )}
                         {canManageEmployee(user, emp, 'delete') && (
                           <button
-                            className="btn-secondary text-red-600"
+                            className="btn-secondary !px-2.5 !py-1.5 !text-xs text-red-600 whitespace-nowrap"
                             onClick={() => handleDelete(emp.eUserId)}
                           >
                             Xóa
@@ -437,11 +448,12 @@ export default function EmployeesPage() {
                       </div>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               ) : (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={6}
                     className="py-20 text-center text-gray-400 font-bold uppercase tracking-widest text-xs"
                   >
                     Không tìm thấy nhân sự
@@ -451,6 +463,7 @@ export default function EmployeesPage() {
             </tbody>
           </table>
         </div>
+        {!isLoading && filteredEmployees.length > 0 && <Pagination {...pagination} />}
       </div>
 
       {/* Side Drawer Form */}
@@ -481,6 +494,8 @@ export default function EmployeesPage() {
                 </p>
               </div>
               <button
+                type="button"
+                aria-label="Đóng"
                 onClick={() => setIsDrawerOpen(false)}
                 className="p-3 bg-white border border-gray-200 rounded-2xl hover:bg-gray-100 transition-colors shadow-sm"
               >
@@ -504,14 +519,21 @@ export default function EmployeesPage() {
                   </label>
                   <div className="w-full">
                     {viewOnly ? (
-                      avatarUrl ? (
+                      mediaUrl(avatarUrl, USE_MOCK ? '/' : API_BASE_URL) &&
+                      !failedAvatars[selectedEmployee?.eUserId || 'drawer'] ? (
                         <img
-                          src={avatarUrl}
+                          src={mediaUrl(avatarUrl, USE_MOCK ? '/' : API_BASE_URL)}
                           alt="Ảnh đại diện"
-                          className="h-32 mx-auto rounded-xl"
+                          onError={() =>
+                            setFailedAvatars((prev) => ({
+                              ...prev,
+                              [selectedEmployee?.eUserId || 'drawer']: true,
+                            }))
+                          }
+                          className="h-32 mx-auto rounded-xl object-cover"
                         />
                       ) : (
-                        <p className="text-sm text-gray-500">Chưa có ảnh đại diện</p>
+                        <p className="text-sm text-center text-gray-500">Chưa có ảnh đại diện</p>
                       )
                     ) : (
                       <FileUpload
@@ -525,8 +547,8 @@ export default function EmployeesPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2 col-span-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2 sm:col-span-2">
                     <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">
                       Họ và tên khai sinh
                     </label>
@@ -541,7 +563,7 @@ export default function EmployeesPage() {
                     />
                   </div>
 
-                  <div className="space-y-2 col-span-2">
+                  <div className="space-y-2 sm:col-span-2">
                     <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">
                       Email công việc
                     </label>
@@ -642,7 +664,7 @@ export default function EmployeesPage() {
                       type="number"
                       defaultValue={selectedEmployee?.salary}
                       className="w-full px-5 py-3.5 bg-gray-50 border border-gray-100 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-sm"
-                      placeholder="3000"
+                      placeholder="5000000"
                     />
                   </div>
 
@@ -740,7 +762,6 @@ export default function EmployeesPage() {
         title="Xác nhận xóa nhân sự"
         description={`Bạn có chắc chắn muốn xóa nhân viên #${employeeToDelete}? Hồ sơ nhân sự sẽ bị gỡ bỏ khỏi hệ thống chi nhánh.`}
       />
-      <Pagination {...pagination} />
     </div>
   );
 }

@@ -87,13 +87,13 @@ export function useUnsavedChanges({
         </p>
       )}
       <div className="flex flex-wrap gap-2 justify-end">
-        <button className="btn-secondary" disabled={busy} onClick={stay}>
+        <button type="button" className="btn-secondary" disabled={busy} onClick={stay}>
           Ở lại
         </button>
-        <button className="btn-danger" disabled={busy} onClick={() => leave(false)}>
+        <button type="button" className="btn-danger" disabled={busy} onClick={() => leave(false)}>
           Bỏ thay đổi
         </button>
-        <button className="btn-primary" disabled={busy} onClick={() => leave(true)}>
+        <button type="button" className="btn-primary" disabled={busy} onClick={() => leave(true)}>
           {busy ? 'Đang lưu…' : 'Lưu và tiếp tục'}
         </button>
       </div>

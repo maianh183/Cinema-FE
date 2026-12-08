@@ -22,6 +22,7 @@ export default function ShowtimeFormDrawer({
   const [startTime, setStartTime] = useState('');
   const [roomId, setRoomId] = useState('');
   const dropdownRef = useRef(null);
+  const drawerRef = useRef(null);
   // Khôi phục dữ liệu khi mở Drawer
   useEffect(() => {
     if (selectedShowtime) {
@@ -62,6 +63,22 @@ export default function ShowtimeFormDrawer({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        const dialogs = document.querySelectorAll('[role="dialog"]');
+        if (dialogs.length && dialogs[dialogs.length - 1] !== drawerRef.current) return;
+        if (isMovieDropdownOpen) {
+          setIsMovieDropdownOpen(false);
+          return;
+        }
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, isMovieDropdownOpen, onClose]);
   const filteredMovies = movies.filter((m) =>
     (m.mName || '').toLowerCase().includes(movieSearchQuery.toLowerCase()),
   );
@@ -73,6 +90,7 @@ export default function ShowtimeFormDrawer({
         onClick={onClose}
       />
       <div
+        ref={drawerRef}
         role="dialog"
         aria-modal="true"
         aria-label="Thông tin lịch chiếu"
@@ -87,6 +105,8 @@ export default function ShowtimeFormDrawer({
             <p className="text-xs text-gray-500 font-medium">Thông tin lịch chiếu</p>
           </div>
           <button
+            type="button"
+            aria-label="Đóng"
             onClick={onClose}
             className="p-2 bg-gray-200 hover:bg-gray-300 rounded-full text-gray-600 transition-colors"
           >
@@ -188,7 +208,7 @@ export default function ShowtimeFormDrawer({
                 name="room"
                 required
                 value={roomId}
-                onChange={(e) => setRoomId(Number(e.target.value))}
+                onChange={(e) => setRoomId(e.target.value ? Number(e.target.value) : '')}
                 className="w-full p-3 bg-gray-50 rounded-xl text-sm font-bold outline-none"
               >
                 <option value="">Chọn phòng</option>

@@ -1,18 +1,8 @@
 import { numericFields } from '@/utils/formNumbers';
 import { nextCouponAvailable, businessTime } from '@/utils/business';
-import { toast } from 'sonner';
+import { todayVN, addDays } from '@/utils/calendar';
 import React, { useEffect, useState } from 'react';
-import {
-  X,
-  Ticket,
-  Calendar,
-  Percent,
-  Hash,
-  ToggleLeft,
-  ToggleRight,
-  Loader2,
-  Gift,
-} from 'lucide-react';
+import { X, Ticket, Calendar, Percent, Hash, Loader2, Gift } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from './ui/movie_dialog';
 export default function CouponFormModal({ isOpen, onClose, onSave, initialData }) {
   const [formData, setFormData] = useState({
@@ -39,9 +29,10 @@ export default function CouponFormModal({ isOpen, onClose, onSave, initialData }
         maxDiscount: initialData.maxDiscount || 0,
       });
     } else {
+      const start = todayVN();
       setFormData({
-        startDate: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }),
-        endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        startDate: start,
+        endDate: addDays(start, 7),
         saleOff: 10,
         releaseNum: 100,
         availNum: 100,
@@ -185,6 +176,7 @@ export default function CouponFormModal({ isOpen, onClose, onSave, initialData }
             </label>
             <div className="relative">
               <input
+                aria-label="Tỷ lệ giảm giá (%)"
                 type="number"
                 min="1"
                 max="100"
@@ -210,7 +202,11 @@ export default function CouponFormModal({ isOpen, onClose, onSave, initialData }
                 type="number"
                 min={initialData?.releaseNum ?? 0}
                 required
-                aria-invalid={!!initialData && formData.releaseNum < initialData.releaseNum}
+                aria-invalid={
+                  !!initialData &&
+                  formData.releaseNum !== '' &&
+                  Number(formData.releaseNum) < initialData.releaseNum
+                }
                 value={formData.releaseNum}
                 onChange={(e) => setFormData({ ...formData, releaseNum: e.target.value })}
                 className="w-full px-5 py-4 bg-gray-50 border border-gray-100 rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-sm transition-all"
@@ -230,11 +226,13 @@ export default function CouponFormModal({ isOpen, onClose, onSave, initialData }
             </div>
           </div>
 
-          {initialData && formData.releaseNum < initialData.releaseNum && (
-            <p role="alert" className="text-red-600">
-              Số lượng phát hành không được nhỏ hơn số lượng hiện tại.
-            </p>
-          )}
+          {initialData &&
+            formData.releaseNum !== '' &&
+            Number(formData.releaseNum) < initialData.releaseNum && (
+              <p role="alert" className="text-red-600">
+                Số lượng phát hành không được nhỏ hơn số lượng hiện tại.
+              </p>
+            )}
           {error && (
             <p role="alert" className="text-red-600">
               {error}
@@ -243,14 +241,20 @@ export default function CouponFormModal({ isOpen, onClose, onSave, initialData }
           <div className="pt-4 flex gap-4">
             <button
               type="button"
+              disabled={isSaving}
               onClick={onClose}
-              className="flex-1 py-4 bg-gray-100 text-gray-400 rounded-2xl font-black hover:bg-gray-200 transition-all uppercase text-[10px] tracking-widest"
+              className="flex-1 py-4 bg-gray-100 text-gray-400 rounded-2xl font-black hover:bg-gray-200 transition-all uppercase text-[10px] tracking-widest disabled:opacity-50"
             >
               Hủy bỏ
             </button>
             <button
               type="submit"
-              disabled={isSaving || (!!initialData && formData.releaseNum < initialData.releaseNum)}
+              disabled={
+                isSaving ||
+                (!!initialData &&
+                  formData.releaseNum !== '' &&
+                  Number(formData.releaseNum) < initialData.releaseNum)
+              }
               className="flex-[2] py-4 bg-indigo-600 text-white rounded-2xl font-black shadow-xl shadow-indigo-100 hover:bg-indigo-700 hover:translate-y-[-2px] transition-all uppercase text-[10px] tracking-widest flex items-center justify-center gap-2"
             >
               {isSaving ? (

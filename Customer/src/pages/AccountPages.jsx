@@ -142,12 +142,18 @@ export function RecoveryPage({ reset = false }) {
   }
   return (
     <Page title={reset ? 'Đặt lại mật khẩu' : 'Khôi phục tài khoản'}>
+      <Metadata title={reset ? 'Đặt lại mật khẩu' : 'Quên mật khẩu'} />
       {!RECOVERY_ENABLED ? (
         <Empty>
           Chức năng khôi phục chưa được hỗ trợ. <Link to="/contact">Liên hệ hỗ trợ</Link>.
         </Empty>
       ) : (
         <form className="panel form-width" onSubmit={submit}>
+          {reset && !params.get('token') && (
+            <p className="notice error" role="alert">
+              Liên kết đặt lại mật khẩu thiếu mã xác thực.
+            </p>
+          )}
           {reset ? (
             <>
               <Field
@@ -286,7 +292,7 @@ export function ProfilePage() {
               Đổi mật khẩu
             </button>
           </form>
-          <div className="panel">
+          <div className="panel flex flex-wrap items-center gap-3">
             <h2>Ảnh đại diện</h2>
             <Avatar user={user} className="large" />
             <Field
@@ -296,6 +302,7 @@ export function ProfilePage() {
               disabled={avatarAction.busy}
               onChange={(e) => {
                 const file = e.target.files?.[0];
+                e.target.value = '';
                 if (file)
                   avatarAction.run(async (notify) => {
                     const result = await authService.avatar(file);
@@ -309,7 +316,7 @@ export function ProfilePage() {
           </div>
         </div>
       </div>
-      <div className="panel">
+      <div className="panel flex flex-wrap items-center gap-3">
         <Link className="btn secondary" to="/account/orders">
           Lịch sử đặt vé & thanh toán
         </Link>
@@ -337,6 +344,13 @@ const statusLabels = {
   FAILED: 'Thanh toán thất bại',
   EXPIRED: 'Đã hết hạn',
   REFUNDED: 'Đã hoàn tiền',
+};
+const paymentStatusLabels = {
+  SUCCESS: 'Thành công',
+  PENDING: 'Đang chờ xử lý',
+  FAILED: 'Thanh toán thất bại',
+  REFUNDED: 'Đã hoàn tiền',
+  CANCELLED: 'Đã hủy',
 };
 function canPay(order) {
   return (
@@ -461,9 +475,7 @@ function PaymentHistory() {
           <article className="panel" key={payment.paymentId}>
             <h3>
               Đơn #{payment.orderId} ·{' '}
-              {payment.paymentStatus === 'SUCCESS'
-                ? 'Thành công'
-                : statusLabels[payment.paymentStatus] || payment.paymentStatus}
+              {paymentStatusLabels[payment.paymentStatus] || payment.paymentStatus}
             </h3>
             <p>
               {money(payment.amount)} ·{' '}
@@ -523,7 +535,7 @@ export function PaymentStatusPage() {
       <Metadata title="Trạng thái thanh toán" />
       <State resource={resource}>
         {order && (
-          <div className="panel">
+          <div className="panel flex flex-wrap items-center gap-3">
             <p className="eyebrow">Đơn #{order.orderId}</p>
             <h2 className="payment-status" data-status={order.orderStatus}>
               {order.orderStatus === 'PAID'
@@ -536,33 +548,35 @@ export function PaymentStatusPage() {
               <p className="notice">Chế độ demo không thu tiền hoặc xác nhận thanh toán thật.</p>
             )}
             <Feedback action={action} />
-            {canPay(order) && !USE_MOCK && (
+            <div className="flex flex-wrap items-center gap-3 mt-2">
+              {canPay(order) && !USE_MOCK && (
+                <button
+                  className="btn"
+                  disabled={action.busy}
+                  onClick={() =>
+                    action.run(async () => {
+                      const result = await checkoutService.payment(order.orderId),
+                        url = safeUrl(result.paymentUrl);
+                      if (!url.startsWith('https://'))
+                        throw Error('Chưa có liên kết thanh toán hợp lệ.');
+                      window.location.assign(url);
+                    })
+                  }
+                >
+                  Tiếp tục thanh toán
+                </button>
+              )}
               <button
-                className="btn"
-                disabled={action.busy}
-                onClick={() =>
-                  action.run(async () => {
-                    const result = await checkoutService.payment(order.orderId),
-                      url = safeUrl(result.paymentUrl);
-                    if (!url.startsWith('https://'))
-                      throw Error('Chưa có liên kết thanh toán hợp lệ.');
-                    window.location.assign(url);
-                  })
-                }
+                className="btn secondary"
+                disabled={resource.refreshing}
+                onClick={resource.reload}
               >
-                Tiếp tục thanh toán
+                Kiểm tra lại
               </button>
-            )}
-            <button
-              className="btn secondary"
-              disabled={resource.refreshing}
-              onClick={resource.reload}
-            >
-              Kiểm tra lại
-            </button>
-            <Link className="text-button" to="/account/orders">
-              Xem lịch sử
-            </Link>
+              <Link className="text-button" to="/account/orders">
+                Xem lịch sử
+              </Link>
+            </div>
           </div>
         )}
       </State>

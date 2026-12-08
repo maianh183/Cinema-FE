@@ -1,6 +1,7 @@
 import { useSiteContent } from '../../store/siteContentContext.js';
 import { ContentImage, BusinessDetails, ContentStatus } from '../shared/SiteContent.jsx';
 import { Link } from 'react-router-dom';
+import { Film } from 'lucide-react';
 export default function Footer() {
   const {
     content: { global },
@@ -9,7 +10,11 @@ export default function Footer() {
     <footer className="site-footer">
       <div>
         <Link className="brand editorial-brand" to="/">
-          <ContentImage src={global.logoUrl} alt="" className="site-brand-logo" />
+          {global.logoUrl ? (
+            <ContentImage src={global.logoUrl} alt="" className="site-brand-logo" />
+          ) : (
+            <Film size={22} className="shrink-0" aria-hidden="true" />
+          )}
           <strong>{global.companyName}</strong>
         </Link>
         <p className="muted">{global.tagline}</p>

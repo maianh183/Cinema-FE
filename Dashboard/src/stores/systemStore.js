@@ -20,5 +20,5 @@ export const useSystemStore = create((set, get) => ({
       style: 'currency',
       currency: 'VND',
       maximumFractionDigits: 0,
-    }).format(amount),
+    }).format(Number.isFinite(Number(amount)) ? Number(amount) : 0),
 }));

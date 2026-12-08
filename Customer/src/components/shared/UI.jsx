@@ -1,6 +1,8 @@
 import { useSiteContent } from '../../store/siteContentContext.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { mediaUrl } from '../../lib/media.js';
+import { USE_MOCK } from '../../services/api.js';
 export function useResource(loader, key = '', { refreshOnFocus = true } = {}) {
   const latest = useRef(loader);
   latest.current = loader;
@@ -89,7 +91,7 @@ export function Page({ title, description, children }) {
     </section>
   );
 }
-export function Empty({ children = 'Chưa có dữ liệu phù hợp.' }) {
+export function Empty({ children = 'Không có kết quả phù hợp.' }) {
   return <p className="notice">{children}</p>;
 }
 export function Pagination({ page, setPage, total, pageSize = 8 }) {
@@ -204,4 +206,19 @@ export function Metadata({ title, description }) {
     if (meta) meta.content = description || global.tagline;
   }, [title, description, global.companyName, global.tagline]);
   return null;
+}
+export function SafeImage({ src, fallback = '/placeholder-site.svg', alt = '', ...props }) {
+  const [failedSrc, setFailedSrc] = useState(null);
+  const resolved = mediaUrl(src, USE_MOCK ? '/' : import.meta.env.VITE_API_BASE_URL);
+  const finalSrc = resolved && failedSrc !== resolved ? resolved : fallback;
+  return (
+    <img
+      {...props}
+      src={finalSrc}
+      alt={alt}
+      onError={() => {
+        if (resolved && failedSrc !== resolved) setFailedSrc(resolved);
+      }}
+    />
+  );
 }

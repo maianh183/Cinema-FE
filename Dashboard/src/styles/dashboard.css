@@ -5,14 +5,14 @@
     margin: 0;
     background: #f9fafb;
     color: #1d2939;
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
   }
   button:not(:disabled),
   a,
   select {
     cursor: pointer;
   }
-  button:disabled {
+  button:disabled:not([data-seat-type]) {
     opacity: 0.5;
     cursor: not-allowed;
   }
@@ -75,13 +75,16 @@ main h1[class*='text-['] {
 main [class*='rounded-[32px]'] {
   border-radius: 1rem;
 }
-main [class*='font-black'] {
+main [class*='font-black'],
+[role='dialog'] [class*='font-black'] {
   font-weight: 600;
 }
-main [class*='tracking-widest'] {
+main [class*='tracking-widest'],
+[role='dialog'] [class*='tracking-widest'] {
   letter-spacing: 0.04em;
 }
-main [class*='text-[10px]'] {
+main [class*='text-[10px]'],
+[role='dialog'] [class*='text-[10px]'] {
   font-size: 11px;
 }
 [data-radix-popper-content-wrapper] {
@@ -116,7 +119,7 @@ main [class*='text-[10px]'] {
   main [class*='w-[450px]'],
   main [class*='w-[480px]'],
   main [class*='w-[400px]'] {
-    max-width: 100vw;
+    max-width: 100%;
     width: 100%;
   }
   main .p-8,

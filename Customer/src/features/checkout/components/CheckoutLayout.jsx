@@ -142,12 +142,14 @@ export default function CheckoutLayout() {
           </p>
           <p>Trạng thái: {created.orderStatus}</p>
           <Feedback action={action} />
-          <button className="btn" disabled={action.busy} onClick={payment}>
-            Tiếp tục thanh toán
-          </button>
-          <Link className="text-button" to={`/checkout/status?orderId=${created.orderId}`}>
-            Kiểm tra trạng thái đơn
-          </Link>
+          <div className="flex flex-wrap items-center gap-3 mt-2">
+            <button className="btn" disabled={action.busy} onClick={payment}>
+              Tiếp tục thanh toán
+            </button>
+            <Link className="text-button" to={`/checkout/status?orderId=${created.orderId}`}>
+              Kiểm tra trạng thái đơn
+            </Link>
+          </div>
         </div>
       ) : !reservation ? (
         <Empty>
@@ -175,22 +177,24 @@ export default function CheckoutLayout() {
                 {(!remaining || holdError) && (
                   <p className="error">{holdError || 'Giữ ghế đã hết hạn. Vui lòng chọn lại.'}</p>
                 )}
-                <Link className="text-button" to={`/booking/showtime/${reservation.timeId}`}>
-                  Chọn lại ghế
-                </Link>
-                <button
-                  className="text-button"
-                  disabled={action.busy}
-                  onClick={() =>
-                    action.run(async () => {
-                      await seatReservationService.release(reservation.reservationId);
-                      clear();
-                      navigate('/movies');
-                    })
-                  }
-                >
-                  Hủy giữ ghế
-                </button>
+                <div className="flex flex-wrap items-center gap-3 mt-2">
+                  <Link className="text-button" to={`/booking/showtime/${reservation.timeId}`}>
+                    Chọn lại ghế
+                  </Link>
+                  <button
+                    className="text-button"
+                    disabled={action.busy}
+                    onClick={() =>
+                      action.run(async () => {
+                        await seatReservationService.release(reservation.reservationId);
+                        clear();
+                        navigate('/movies');
+                      })
+                    }
+                  >
+                    Hủy giữ ghế
+                  </button>
+                </div>
               </div>
               <h2>Sản phẩm đi kèm</h2>
               <CartItems products={data.products} />

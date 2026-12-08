@@ -2,7 +2,7 @@ import CalendarToolbar from '@/components/calendar/CalendarToolbar';
 import { showtimeStatus, showtimeStatusColors, showtimeStatusLabels } from '@/utils/showtimeStatus';
 import { useBusinessClock } from '@/hooks/useBusinessClock';
 import CalendarView from '@/components/calendar/CalendarView';
-import { todayVN, addDays, navigateCalendar } from '@/utils/calendar';
+import { todayVN, addDays, formatDateVN, formatTimeShort } from '@/utils/calendar';
 import { showtimeEnd, showtimesOverlap } from '@/utils/business';
 import { ErrorState } from '@/components/ui/Feedback';
 import OperationalList from '@/components/tables/OperationalList';
@@ -76,6 +76,13 @@ export default function ShowtimesPage() {
   const currentBranchShowtimes = showtimes
     .filter((st) => st.branchId === Number(selectedBranch))
     .map((st) => ({ ...st, status: showtimeStatus(st, now) }));
+  const roomFilterOptions = [...new Set(currentBranchShowtimes.map((st) => st.roomId))]
+    .sort((a, b) => Number(a) - Number(b))
+    .map((id) => [id, 'Phòng ' + id]);
+  const statusFilterOptions = ['SCHEDULED', 'ON_AIR', 'FINISHED'].map((status) => [
+    status,
+    showtimeStatusLabels[status],
+  ]);
   // --- ACTION HANDLERS ---
   const handleSaveShowtime = async (e, moviePayload) => {
     e.preventDefault();
@@ -152,8 +159,6 @@ export default function ShowtimesPage() {
       throw err;
     }
   };
-  const navigateDate = (step) => setSelectedDate(navigateCalendar(selectedDate, viewMode, step));
-  const handleToday = () => setSelectedDate(todayVN());
   if (isLoading)
     return (
       <div className="w-full h-screen flex flex-col items-center justify-center font-black text-gray-300 animate-pulse uppercase tracking-[4px]">
@@ -243,10 +248,10 @@ export default function ShowtimesPage() {
               idKey="timeId"
               columns={[
                 ['movieName', 'Phim'],
-                ['day', 'Ngày'],
+                ['day', 'Ngày', formatDateVN],
                 ['roomId', 'Phòng'],
-                ['startTime', 'Bắt đầu'],
-                ['endTime', 'Kết thúc'],
+                ['startTime', 'Bắt đầu', formatTimeShort],
+                ['endTime', 'Kết thúc', formatTimeShort],
                 ['status', 'Trạng thái'],
               ]}
               filters={[
@@ -256,8 +261,8 @@ export default function ShowtimesPage() {
                   label: 'Tất cả phim',
                   options: movies.map((m) => [m.movieId, m.mName]),
                 },
-                { name: 'roomId', label: 'Tất cả phòng' },
-                { name: 'status', label: 'Tất cả trạng thái' },
+                { name: 'roomId', label: 'Tất cả phòng', options: roomFilterOptions },
+                { name: 'status', label: 'Tất cả trạng thái', options: statusFilterOptions },
               ]}
               onSelect={(st) => {
                 setSelectedShowtime(st);

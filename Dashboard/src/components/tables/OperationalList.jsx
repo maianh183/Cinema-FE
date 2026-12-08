@@ -22,9 +22,9 @@ export default function OperationalList({ rows, columns, onSelect, idKey = 'id',
   const pagination = usePagination(filtered, 10, q + JSON.stringify(values));
   return (
     <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
-      <div className="p-4 flex flex-wrap gap-3">
+      <div className="p-4 flex flex-wrap lg:flex-nowrap gap-2.5 items-center">
         <input
-          className="form-control flex-1 min-w-48"
+          className="form-control flex-1 min-w-44"
           aria-label="Tìm kiếm danh sách"
           placeholder="Tìm kiếm…"
           value={q}
@@ -34,7 +34,7 @@ export default function OperationalList({ rows, columns, onSelect, idKey = 'id',
           f.type === 'date' ? (
             <input
               key={f.name}
-              className="form-control w-auto"
+              className="form-control w-auto shrink-0"
               type="date"
               aria-label={f.label}
               value={values[f.name] || ''}
@@ -43,7 +43,7 @@ export default function OperationalList({ rows, columns, onSelect, idKey = 'id',
           ) : (
             <select
               key={f.name}
-              className="form-control w-auto"
+              className="form-control w-auto max-w-[200px] shrink-0"
               aria-label={f.label}
               value={values[f.name] || ''}
               onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
@@ -78,9 +78,15 @@ export default function OperationalList({ rows, columns, onSelect, idKey = 'id',
                 key={typeof idKey === 'function' ? idKey(r) : (r[idKey] ?? i)}
                 className="border-t border-gray-100"
               >
-                {columns.map(([key]) => (
+                {columns.map(([key, , format]) => (
                   <td key={key} className="p-4">
-                    {key === 'status' ? <StatusBadge value={r[key]} /> : String(r[key] ?? '—')}
+                    {key === 'status' ? (
+                      <StatusBadge value={r[key]} />
+                    ) : format ? (
+                      format(r[key], r)
+                    ) : (
+                      String(r[key] ?? '—')
+                    )}
                   </td>
                 ))}
                 {onSelect && (

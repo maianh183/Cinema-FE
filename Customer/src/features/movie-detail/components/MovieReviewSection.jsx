@@ -13,6 +13,7 @@ import {
   useResource,
 } from '../../../components/shared/UI.jsx';
 import ReportContentDialog from '../../../components/shared/ReportContentDialog.jsx';
+import Avatar from '../../../components/shared/Avatar.jsx';
 export default function MovieReviewSection({ movieId }) {
   const user = useUserStore((s) => s.user),
     [rating, setRating] = useState(0),
@@ -96,13 +97,7 @@ export default function MovieReviewSection({ movieId }) {
         ) : (
           rows.slice((page - 1) * 5, page * 5).map((row) => (
             <article className="review" key={row.commentId}>
-              {row.avatarUrl && (
-                <img
-                  className="avatar"
-                  src={row.avatarUrl}
-                  alt={`Ảnh đại diện ${row.authorName}`}
-                />
-              )}
+              <Avatar user={{ fullName: row.authorName, avatarUrl: row.avatarUrl }} />
               <h3>{row.authorName}</h3>
               <p className="text-primary">
                 {validRating(row.rating)

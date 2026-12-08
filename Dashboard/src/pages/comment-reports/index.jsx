@@ -75,7 +75,7 @@ export default function CommentReports() {
       </p>
       <div className="flex flex-wrap gap-3">
         <input
-          className="form-control flex-1"
+          className="form-control flex-1 min-w-48"
           aria-label="Tìm báo cáo"
           placeholder="Tìm nội dung, người gửi, lý do…"
           value={q}
@@ -158,8 +158,21 @@ export default function CommentReports() {
                     <td className="p-4">{row.reason}</td>
                     <td className="p-4">{formatContentTime(row.reportedAt)}</td>
                     <td className="p-4">
-                      {statuses[row.status] || row.status}
-                      <p>{decisions[row.resolutionAction]}</p>
+                      <span
+                        className={
+                          'inline-flex rounded-full px-2.5 py-1 text-xs font-medium ' +
+                          (row.status === 'RESOLVED'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-amber-50 text-amber-700')
+                        }
+                      >
+                        {statuses[row.status] || row.status}
+                      </span>
+                      {decisions[row.resolutionAction] && (
+                        <p className="mt-1 text-xs text-gray-500">
+                          {decisions[row.resolutionAction]}
+                        </p>
+                      )}
                     </td>
                     <td className="p-4">
                       <button className="btn-secondary" onClick={() => setDetail(row)}>
@@ -172,7 +185,9 @@ export default function CommentReports() {
             </table>
           </div>
         )}
-        <Pagination page={page} pageSize={10} total={total} onChange={setPage} />
+        {!loading && !error && total > 0 && (
+          <Pagination page={page} pageSize={10} total={total} onChange={setPage} />
+        )}
       </div>
       <FormModal
         open={!!detail}

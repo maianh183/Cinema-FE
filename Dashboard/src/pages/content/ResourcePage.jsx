@@ -7,6 +7,8 @@ import { resourceService } from '@/services/contentService';
 import { can } from '@/utils/permissions';
 import { useAuthStore } from '@/stores/authStore';
 import { validateFields, safeImageUrl } from '@/utils/validation';
+import { mediaUrl } from '@/utils/media';
+import { API_BASE_URL, USE_MOCK } from '@/services/api';
 import Fields from '@/components/forms/Fields';
 import FormModal from '@/components/modals/FormModal';
 import { ConfirmModal } from '@/components/ui/confirm-modal';
@@ -33,7 +35,8 @@ export default function ResourcePage({ resource, categoryType }) {
     [busy, setBusy] = useState(false),
     [uploading, setUploading] = useState(false),
     [deleting, setDeleting] = useState(null),
-    [detail, setDetail] = useState(null);
+    [detail, setDetail] = useState(null),
+    [detailImgError, setDetailImgError] = useState(false);
   const [categories, setCategories] = useState([]);
   const fields = useMemo(
     () =>
@@ -231,7 +234,10 @@ export default function ResourcePage({ resource, categoryType }) {
                       {label}
                     </TableCell>
                   ))}
-                  <TableCell isHeader className="text-right px-5 text-xs text-gray-500">
+                  <TableCell
+                    isHeader
+                    className="text-right px-5 py-4 text-xs font-medium text-gray-500 bg-gray-50"
+                  >
                     Thao tác
                   </TableCell>
                 </TableRow>
@@ -255,7 +261,10 @@ export default function ResourcePage({ resource, categoryType }) {
                         <button
                           className="icon-btn"
                           aria-label="Xem chi tiết"
-                          onClick={() => setDetail(row)}
+                          onClick={() => {
+                            setDetailImgError(false);
+                            setDetail(row);
+                          }}
                         >
                           <Eye size={17} />
                         </button>
@@ -285,7 +294,9 @@ export default function ResourcePage({ resource, categoryType }) {
             </Table>
           </div>
         )}
-        <Pagination page={page} total={result.total} onChange={setPage} />
+        {!loading && !error && result.total > 0 && (
+          <Pagination page={page} total={result.total} onChange={setPage} />
+        )}
       </div>
       <FormModal
         open={editing !== null}
@@ -324,18 +335,35 @@ export default function ResourcePage({ resource, categoryType }) {
       </FormModal>
       <FormModal open={!!detail} onClose={() => setDetail(null)} title="Chi tiết">
         <dl className="space-y-4">
-          {config.fields.map((f) => (
-            <div key={f.name}>
-              <dt className="text-sm text-gray-500">{f.label}</dt>
-              <dd className="whitespace-pre-wrap break-words mt-1">
-                {f.type === 'image' && safeImageUrl(detail?.[f.name]) ? (
-                  <img src={safeImageUrl(detail[f.name])} alt="" className="max-h-60" />
-                ) : (
-                  String(detail?.[f.name] ?? '—')
-                )}
-              </dd>
-            </div>
-          ))}
+          {config.fields.map((f) => {
+            const rawVal = detail?.[f.name];
+            const imageSrc =
+              f.type === 'image' && safeImageUrl(rawVal)
+                ? mediaUrl(rawVal, USE_MOCK ? '/' : API_BASE_URL)
+                : '';
+            const optionLabel = f.options?.find(([v]) => v === rawVal)?.[1];
+            return (
+              <div key={f.name}>
+                <dt className="text-sm text-gray-500">{f.label}</dt>
+                <dd className="whitespace-pre-wrap break-words mt-1">
+                  {f.type === 'image' && imageSrc && !detailImgError ? (
+                    <img
+                      src={imageSrc}
+                      alt={f.label}
+                      onError={() => setDetailImgError(true)}
+                      className="max-h-60 rounded-lg object-contain"
+                    />
+                  ) : f.type === 'image' && rawVal ? (
+                    <span className="text-sm text-gray-500">Không thể tải ảnh.</span>
+                  ) : f.name === 'status' && rawVal ? (
+                    <StatusBadge value={rawVal} />
+                  ) : (
+                    String(optionLabel ?? rawVal ?? '—')
+                  )}
+                </dd>
+              </div>
+            );
+          })}
         </dl>
       </FormModal>
       <ConfirmModal

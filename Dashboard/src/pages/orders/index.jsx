@@ -162,13 +162,13 @@ export default function OrdersPage() {
   return (
     <div className="w-full max-w-[1600px] mx-auto min-h-screen pb-20 px-4">
       {/* Header Section */}
-      <div className="flex items-end justify-between mb-6">
+      <div className="flex flex-wrap gap-4 items-end justify-between mb-6">
         <div>
           <span className="text-[11px] font-bold text-indigo-500 uppercase tracking-[2px] mb-1 block">
             Bán hàng
           </span>
           <h1 className="text-2xl font-semibold">Đơn hàng và vé</h1>
-          <div className="flex items-center gap-3 mt-1">
+          <div className="flex flex-wrap items-center gap-3 mt-1">
             <p className="text-gray-500 text-sm font-medium">
               Giám sát giao dịch thời gian thực và quản lý vé đặt.
             </p>
@@ -177,7 +177,7 @@ export default function OrdersPage() {
                 aria-label="Chi nhánh đơn hàng"
                 value={selectedBranchId}
                 onChange={(e) => setSelectedBranchId(e.target.value)}
-                className="bg-white border border-gray-200 text-gray-700 rounded-xl px-3 py-1 text-sm font-bold shadow-sm outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer ml-2"
+                className="bg-white border border-gray-200 text-gray-700 rounded-xl px-3 py-1 text-sm font-bold shadow-sm outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
               >
                 <option value="all">Toàn bộ chi nhánh</option>
                 {branches.map((b) => (
@@ -207,7 +207,7 @@ export default function OrdersPage() {
 
       {/* Table Section */}
       <div className="bg-white rounded-[32px] shadow-sm border border-gray-100 overflow-hidden">
-        <div className="p-8 border-b border-gray-50 flex items-center justify-between bg-gray-50/30">
+        <div className="p-6 sm:p-8 border-b border-gray-50 flex flex-wrap gap-3 items-center justify-between bg-gray-50/30">
           <h2 className="text-xl font-black text-gray-800 tracking-tight uppercase">
             Giao dịch gần đây
           </h2>
@@ -229,7 +229,7 @@ export default function OrdersPage() {
                 </option>
               ))}
           </select>
-          <div className="relative w-80">
+          <div className="relative w-full sm:w-80">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input
               type="text"
@@ -256,12 +256,9 @@ export default function OrdersPage() {
             </thead>
             <tbody className="divide-y divide-gray-50 font-bold">
               {pagination.items.map((order, i) => (
-                <tr
-                  key={order.orderId || i}
-                  className="hover:bg-indigo-50/20 transition-colors group cursor-pointer"
-                >
+                <tr key={order.orderId || i} className="hover:bg-indigo-50/20 transition-colors group">
                   <td className="px-8 py-5 text-center">
-                    <span className="font-mono font-black text-indigo-600 text-xs bg-indigo-50 px-3 py-1 rounded-lg">
+                    <span className="inline-block whitespace-nowrap font-mono font-black text-indigo-600 text-xs bg-indigo-50 px-3 py-1 rounded-lg">
                       #{order.orderId}
                     </span>
                   </td>
@@ -296,13 +293,15 @@ export default function OrdersPage() {
                     )}
                   </td>
                   <td className="px-8 py-5">
-                    <div className="flex items-center gap-2 text-[10px] font-black uppercase text-gray-500 bg-gray-100 w-fit px-3 py-1.5 rounded-lg border border-gray-200/50">
+                    <div className="inline-flex items-center whitespace-nowrap gap-2 text-[10px] font-black uppercase text-gray-500 bg-gray-100 w-fit px-3 py-1.5 rounded-lg border border-gray-200/50">
                       <FileText className="w-3.5 h-3.5 text-gray-400" />
                       {order.paymentMethod}
                     </div>
                   </td>
                   <td className="px-8 py-5 text-[11px] font-bold text-gray-500 uppercase tracking-tight">
-                    {order.orderTime}
+                    {order.orderTime && Number.isFinite(Date.parse(order.orderTime))
+                      ? new Date(order.orderTime).toLocaleString('vi-VN')
+                      : order.orderTime || '—'}
                   </td>
                   <td className="px-8 py-5 text-right">
                     <div className="flex justify-end gap-2">
@@ -340,7 +339,11 @@ export default function OrdersPage() {
               ))}
             </tbody>
           </table>
+          {filteredOrders.length === 0 && (
+            <p className="p-10 text-center text-gray-500">Không có đơn hàng phù hợp.</p>
+          )}
         </div>
+        {filteredOrders.length > 0 && <Pagination {...pagination} />}
       </div>
 
       {/* OrderFormModal */}
@@ -390,7 +393,6 @@ export default function OrdersPage() {
         confirmText="Hủy đơn"
         cancelText="Quay lại"
       />
-      <Pagination {...pagination} />
     </div>
   );
 }

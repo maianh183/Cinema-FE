@@ -106,7 +106,12 @@ export default function ProductFormModal({ isOpen, onClose, onSave, initialData 
     }
   };
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open && !isSaving && !isUploading) onClose();
+      }}
+    >
       <DialogContent className="max-w-2xl overflow-y-auto max-h-[90dvh] custom-scrollbar">
         <DialogHeader>
           <DialogTitle className="text-2xl font-black uppercase tracking-tight flex items-center gap-2">
@@ -126,7 +131,7 @@ export default function ProductFormModal({ isOpen, onClose, onSave, initialData 
               onUploadingChange={setIsUploading}
               initialPreviewUrl={formData.imageUrl}
               onUploadSuccess={(url) => setFormData((prev) => ({ ...prev, imageUrl: url }))}
-              className="aspect-square rounded-3xl"
+              className="rounded-3xl"
             />
           </div>
 

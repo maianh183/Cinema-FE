@@ -7,9 +7,9 @@ export const showtimeStatusColors = {
   INVALID: 'bg-amber-100 text-amber-900',
 };
 export const showtimeStatusLabels = {
-  FINISHED: 'FINISHED',
-  SCHEDULED: 'SCHEDULED',
-  ON_AIR: 'ON AIR',
+  FINISHED: 'Đã chiếu',
+  SCHEDULED: 'Sắp chiếu',
+  ON_AIR: 'Đang chiếu',
   INVALID: 'Giờ không hợp lệ',
 };
 export function showtimeStatus(showtime, now = Date.now()) {

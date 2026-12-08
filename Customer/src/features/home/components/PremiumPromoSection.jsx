@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useSiteContent } from '../../../store/siteContentContext.js';
 import { catalogService } from '../../../services/customer.js';
-import { periodStatus, money } from '../../../lib/business.js';
+import { periodStatus, money, formatDate } from '../../../lib/business.js';
 import { State, Empty, useResource } from '../../../components/shared/UI.jsx';
 export default function PremiumPromoSection() {
   const {
@@ -39,7 +39,7 @@ export default function PremiumPromoSection() {
                   #{c.couponId} · Giảm {c.saleOff}%
                 </h3>
                 <p>Đơn từ {money(c.minOrderTotal || 0)}</p>
-                <p>Đến {c.endDate}</p>
+                <p>Đến {formatDate(c.endDate)}</p>
               </div>
             ))}
             {!coupons.length && <Empty>Chưa có ưu đãi đang áp dụng.</Empty>}

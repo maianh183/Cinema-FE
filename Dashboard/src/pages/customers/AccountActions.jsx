@@ -79,8 +79,18 @@ export function CustomerProfileModal({ row, onClose, onSaved }) {
             {[
               ['Mã khách hàng', row.cUserId],
               ['Email đăng nhập', row.email],
-              ['Ngày tạo', row.createdAt],
-              ['Ngày sinh', row.birthday],
+              [
+                'Ngày tạo',
+                row.createdAt && Number.isFinite(Date.parse(row.createdAt))
+                  ? new Date(row.createdAt).toLocaleString('vi-VN')
+                  : row.createdAt || '—',
+              ],
+              [
+                'Ngày sinh',
+                row.birthday && Number.isFinite(Date.parse(row.birthday))
+                  ? new Date(row.birthday).toLocaleDateString('vi-VN')
+                  : row.birthday || '—',
+              ],
             ].map(([label, value]) => (
               <div key={label}>
                 <dt className="text-gray-500">{label}</dt>
@@ -191,7 +201,7 @@ export function CustomerPasswordResetModal({ row, onClose }) {
       onClose={onClose}
       busy={busy}
       title="Đặt lại mật khẩu khách hàng"
-      description="Yêu cầu máy chủ gửi hướng dẫn khôi phục đến email đã xác minh. Thao tác này không tự đổi mật khẩu và không cung cấp mật khẩu hoặc token cho quản trị viên."
+      description="Yêu cầu máy chủ gửi hướng dẫn khôi phục đến email đã xác minh. Thao tác này không tự đổi mật khẩu và không cung cấp mật khẩu hoặc mã khôi phục cho quản trị viên."
     >
       <dl className="space-y-2 mb-4">
         <div>
@@ -205,7 +215,7 @@ export function CustomerPasswordResetModal({ row, onClose }) {
       </dl>
       {USE_MOCK && (
         <p className="text-sm mb-4">
-          Chế độ mô phỏng: không gửi email và không phát hành token khôi phục.
+          Chế độ mô phỏng: không gửi email và không phát hành mã khôi phục.
         </p>
       )}
       {error && (
