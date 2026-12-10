@@ -172,6 +172,13 @@ export default function ReportsAnalyticsPage() {
     const parsed = Date.parse(value);
     return Number.isFinite(parsed) ? format(new Date(parsed), pattern) : String(value || '—');
   };
+  const formatRevenueTick = (value) => {
+    const amount = Number(value);
+    if (!Number.isFinite(amount) || amount === 0) return '0';
+    if (Math.abs(amount) >= 1_000_000) return `${Number((amount / 1_000_000).toFixed(2))}M`;
+    if (Math.abs(amount) >= 1_000) return `${Number((amount / 1_000).toFixed(1))}k`;
+    return String(Math.round(amount));
+  };
   if (isLoading) {
     return (
       <div className="flex h-[80vh] flex-col items-center justify-center gap-4">
@@ -345,7 +352,7 @@ export default function ReportsAnalyticsPage() {
                     axisLine={false}
                     tickLine={false}
                     tick={{ fontSize: 10, fontWeight: 700, fill: '#9ca3af' }}
-                    tickFormatter={(val) => `${(val / 1000000).toFixed(1)}M`}
+                    tickFormatter={formatRevenueTick}
                   />
                   <Tooltip
                     contentStyle={{
